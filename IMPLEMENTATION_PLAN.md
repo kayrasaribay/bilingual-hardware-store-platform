@@ -86,7 +86,7 @@ Notlar:
 - **Bağımlılık:** Aşama 1
 - **Tamamlanma kriterleri:** Migration uygulanıyor, seed çalışıyor,
   Prisma Client tip üretimi hatasız.
-- **Durum:** Bekliyor
+- **Durum:** Tamamlandı
 
 ## Aşama 3 — Yönetici kimlik doğrulama
 

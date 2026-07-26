@@ -40,3 +40,6 @@ Thumbs.db
 # Diğer
 *.tsbuildinfo
 .vercel
+
+# Prisma tarafından üretilen istemci (npm run db:generate ile oluşturulur)
+src/generated/

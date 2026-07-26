@@ -3,5 +3,8 @@ node_modules/
 package-lock.json
 next-env.d.ts
 
+# Prisma tarafından üretilen istemci
+src/generated/
+
 # Şartname kaynak belgesidir, biçimlendirilmez.
 yapi-market-web-uygulamasi-teknik-sartname.md
