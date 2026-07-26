@@ -1,0 +1,7 @@
+.next/
+node_modules/
+package-lock.json
+next-env.d.ts
+
+# Şartname kaynak belgesidir, biçimlendirilmez.
+yapi-market-web-uygulamasi-teknik-sartname.md

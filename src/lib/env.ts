@@ -1,0 +1,27 @@
+import { z } from "zod";
+
+/**
+ * Ortam değişkenleri uygulama başlarken tek noktadan doğrulanır.
+ * Sonraki aşamalarda kullanılacak değişkenler (veritabanı, depolama, e-posta)
+ * ilgili aşamada bu şemaya eklenir. Kullanılmayan değişken burada tutulmaz.
+ */
+const envSchema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  APP_URL: z.url().default("http://localhost:3000"),
+});
+
+function readEnv() {
+  const result = envSchema.safeParse(process.env);
+
+  if (!result.success) {
+    const details = result.error.issues
+      .map((issue) => `- ${issue.path.join(".")}: ${issue.message}`)
+      .join("\n");
+
+    throw new Error(`Ortam değişkenleri geçersiz:\n${details}`);
+  }
+
+  return result.data;
+}
+
+export const env = readEnv();

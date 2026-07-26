@@ -1,0 +1,253 @@
+# Uygulama Planı
+
+Bu plan `yapi-market-web-uygulamasi-teknik-sartname.md` dosyasını esas alır.
+Şartnamenin 45. bölümündeki 9 geliştirme aşaması, daha küçük ve bağımsız teslimlere
+bölünerek aşağıdaki 13 aşamaya (0–12) dağıtılmıştır. Öncelikler şartname 46. bölümdeki
+P0 / P1 / P2 sınıflandırmasına uyar.
+
+## Kesinleşen teknoloji yığını
+
+Şartname 34.1'de önerilen yığın kabul edilmiştir. Öneri olarak bırakılan noktalarda
+en düşük bakım maliyetli ve bağımlılığı az olan seçenek tercih edilmiştir:
+
+| Konu            | Karar                                                        | Gerekçe                                                                                                                    |
+| --------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Çatı            | Next.js App Router + TypeScript (strict)                     | Şartname 34.1                                                                                                              |
+| Stil            | Tailwind CSS + CSS değişkeni tabanlı tema tokenları          | Şartname 6.5, 34.1                                                                                                         |
+| Veritabanı      | PostgreSQL                                                   | Şartname 34.1                                                                                                              |
+| ORM             | Prisma                                                       | Şartname 34.1                                                                                                              |
+| Doğrulama       | Zod (istemci + sunucu ortak şema)                            | Şartname 30, 34.1                                                                                                          |
+| Form            | React Hook Form                                              | Şartname 34.1                                                                                                              |
+| Oturum          | Veritabanı destekli oturum + HttpOnly çerez                  | Ek paket gerektirmez; şartname 27.2'deki "parola değişiminde diğer oturumları sonlandırma" gereksinimini doğrudan karşılar |
+| Parola          | Argon2id                                                     | Şartname 34.1                                                                                                              |
+| Çok dil         | Hafif özel sözlük (JSON) + `[locale]` segmenti               | Şartname 20; harici i18n paketine bağımlılık gereksiz                                                                      |
+| Görsel depolama | Adaptör arayüzü: geliştirmede yerel disk, üretimde S3 uyumlu | Şartname 23.1, 34.2                                                                                                        |
+| E-posta         | Adaptör arayüzü: SMTP (nodemailer)                           | Şartname 31.2                                                                                                              |
+| Test            | Vitest (birim/entegrasyon) + Playwright (E2E)                | Şartname 39                                                                                                                |
+
+Notlar:
+
+- Yerel makinede PostgreSQL ve Docker kurulu değildir. Aşama 2'de yönetilen bir
+  PostgreSQL örneğinin (ücretsiz katman yeterli) `DATABASE_URL` değeri gerekecektir.
+- Hiçbir işletmeye özgü bilgi (firma adı, telefon, adres, şehir, WhatsApp numarası,
+  logo) kaynak koda yazılmayacaktır — şartname 48.3.
+- Fiyat, sepet, ödeme, stok adedi ve ürün varyantı hiçbir aşamada eklenmeyecektir —
+  şartname 3.2, 3.3.
+
+---
+
+## Aşama 0 — Proje analizi ve planlama
+
+- **Amaç:** Mevcut durumu tespit etmek, teknoloji yığınını kesinleştirmek ve
+  aşamalı teslim planını yazmak.
+- **Ana işler:**
+  - Proje klasörünün ve şartnamenin incelenmesi
+  - Teknoloji kararlarının kesinleştirilmesi
+  - `IMPLEMENTATION_PLAN.md` oluşturulması
+  - `.gitignore` ve `.env.example` hazırlanması
+- **Bağımlılık:** Yok
+- **Tamamlanma kriterleri:** Plan dosyası, `.gitignore` ve `.env.example` mevcut;
+  henüz uygulama kodu üretilmemiş.
+- **Durum:** Tamamlandı
+
+## Aşama 1 — Temel proje kurulumu
+
+Şartname aşaması: 1 (Temel proje ve mimari)
+
+- **Amaç:** Çalışan, boş ama doğru yapılandırılmış bir Next.js iskeleti.
+- **Ana işler:**
+  - Next.js App Router + TypeScript strict kurulumu
+  - Tailwind CSS ve tema tokenları (nötr başlangıç teması)
+  - Şartname 35'teki klasör yapısının iskeleti
+  - ESLint + Prettier
+  - Ortam değişkeni doğrulaması (Zod ile, uygulama açılışında)
+  - `/api/health` sağlık kontrolü
+  - Boş fakat çalışan ana sayfa
+- **Bağımlılık:** Aşama 0
+- **Tamamlanma kriterleri:** `npm run build`, lint ve type-check hatasız;
+  ana sayfa ve sağlık kontrolü yanıt veriyor.
+- **Durum:** Tamamlandı
+
+## Aşama 2 — Veritabanı ve temel veri modeli
+
+Şartname aşaması: 1 (veritabanı) — veri modeli şartname 28
+
+- **Amaç:** P0 veri modellerinin şemaya ve veritabanına aktarılması.
+- **Ana işler:**
+  - Prisma kurulumu ve bağlantı
+  - P0 modelleri: AdminUser, SiteSettings(+Translation), Category(+Translation),
+    Brand(+Translation), Product(+Translation), ProductImage,
+    ProductSpecification, MediaAsset, Inquiry(+Attachment/StatusHistory)
+  - Enum'lar: StockStatus, SalesUnit, PublicationStatus, InquiryType, InquiryStatus
+  - Şartname 26.3'teki indeksler
+  - İlk migration
+  - Geliştirme seed altyapısı (işletmeden bağımsız, jenerik demo veri)
+  - Veritabanı bağlantı kontrolü
+- **Bağımlılık:** Aşama 1
+- **Tamamlanma kriterleri:** Migration uygulanıyor, seed çalışıyor,
+  Prisma Client tip üretimi hatasız.
+- **Durum:** Bekliyor
+
+## Aşama 3 — Yönetici kimlik doğrulama
+
+Şartname aşaması: 2 — şartname 19, 27.2, 27.3
+
+- **Amaç:** Güvenli admin girişi ve korumalı rotalar.
+- **Ana işler:**
+  - Argon2id parola özeti
+  - Veritabanı destekli oturum + HttpOnly/Secure/SameSite çerez
+  - `/admin/login`, çıkış, oturum süresi
+  - Tüm `/admin` rotaları ve sunucu eylemleri için yetkilendirme kontrolü
+  - Giriş denemesi oran sınırlaması ve başarısız giriş logu
+  - İlk yönetici oluşturma komutu (`npm run create-admin`)
+- **Bağımlılık:** Aşama 2
+- **Tamamlanma kriterleri:** Yetkisiz istek admin rotalarına erişemiyor;
+  giriş/çıkış çalışıyor; ilk yönetici komutla oluşturulabiliyor.
+- **Durum:** Bekliyor
+
+## Aşama 4 — Yönetim paneli kabuğu ve site ayarları
+
+Şartname aşaması: 2 ve 5 — şartname 18.1–18.3, 18.8, 43
+
+- **Amaç:** Panelin iskeleti ve tüm işletme bilgilerinin veriden yönetilmesi.
+- **Ana işler:**
+  - Admin layout, menü (şartname 43), gösterge paneli kartları
+  - Site ayarları: firma bilgileri, iletişim, çalışma saatleri, hizmet bölgesi,
+    sosyal medya, tema renkleri, SEO varsayılanları
+  - Logo/favicon yükleme için basit medya kaydı
+  - Ortak panel davranışları: doğrulama mesajları, toast, silme onayı
+- **Bağımlılık:** Aşama 3
+- **Tamamlanma kriterleri:** Yönetici firma bilgilerini kod değiştirmeden
+  güncelleyebiliyor ve değerler veritabanından okunuyor.
+- **Durum:** Bekliyor
+
+## Aşama 5 — Kategori ve marka yönetimi
+
+Şartname aşaması: 3 — şartname 13, 18.5, 18.6
+
+- **Amaç:** Katalog taksonomisinin yönetilebilmesi.
+- **Ana işler:**
+  - Kategori CRUD, iki seviye hiyerarşi kuralları, sıralama, ana sayfada göster
+  - TR/EN ad, slug, açıklama ve SEO alanları
+  - Marka CRUD, logo, sıralama, aktiflik
+  - Güvenli silme kuralları (bağlı kayıt varsa engelleme/pasife alma)
+- **Bağımlılık:** Aşama 4
+- **Tamamlanma kriterleri:** İki seviyeli kategori ve marka oluşturulabiliyor;
+  slug'lar dil içinde benzersiz; bağlı kayıtlı silme engelleniyor.
+- **Durum:** Bekliyor
+
+## Aşama 6 — Ürün yönetimi
+
+Şartname aşaması: 3 — şartname 11, 18.4, 23
+
+- **Amaç:** Ürünlerin panelden eksiksiz yönetilmesi.
+- **Ana işler:**
+  - Ürün CRUD, sekmeli düzenleme (genel, TR, EN, görseller, teknik, SEO, yayın)
+  - Stok durumu, satış birimi, `OTHER` için özel birim
+  - Teknik özellikler (tekrarlanabilir TR/EN satırlar), kullanım alanları
+  - Öne çıkan, taslak/yayın/arşiv durumları ve yayın doğrulaması
+  - Görsel yükleme, sıralama, alternatif metin, optimizasyon
+  - Toplu işlemler
+- **Bağımlılık:** Aşama 5
+- **Tamamlanma kriterleri:** Eksik EN alanıyla yayınlama engelleniyor;
+  tam ürün oluşturulup yayınlanabiliyor.
+- **Durum:** Bekliyor
+
+## Aşama 7 — Halka açık site ve ürün kataloğu
+
+Şartname aşaması: 4 ve 5 — şartname 7–11, 13–15, 20
+
+- **Amaç:** Ziyaretçi tarafının iki dilde yayına hazır hale gelmesi.
+- **Ana işler:**
+  - `[locale]` yönlendirmesi, dil değiştirici, çeviri sözlükleri
+  - Header, footer, mobil menü, ekmek kırıntısı
+  - Ana sayfa bölümleri (şartname 9.1)
+  - Katalog: filtreleme, arama, sıralama, sayfalama, boş durum
+  - Ürün detay sayfası ve görsel galerisi
+  - Markalar, Hakkımızda, İletişim (harita, çalışma saatleri)
+  - Mobil uyumluluk
+- **Bağımlılık:** Aşama 6
+- **Tamamlanma kriterleri:** TR/EN URL'ler çalışıyor, kataloğa girilip ürün
+  detayına ulaşılabiliyor, hiçbir yerde fiyat görünmüyor.
+- **Durum:** Bekliyor
+
+## Aşama 8 — WhatsApp ve iletişim akışları
+
+Şartname aşaması: 4 — şartname 12, 11.6, 8.3
+
+- **Amaç:** Yapılandırılmış WhatsApp talebinin çalışması.
+- **Ana işler:**
+  - Miktar alanı ve birim davranışı (tam sayı/ondalık, normalizasyon)
+  - Şablon değişkenleriyle mesaj üretimi ve dil davranışı
+  - Panelden şablon/numara/URL/SKU ayarları ve şablon doğrulaması
+  - Telefon, WhatsApp ve yol tarifi butonları, sabit mobil iletişim çubuğu
+- **Bağımlılık:** Aşama 7
+- **Tamamlanma kriterleri:** Mesaj doğru ürün, miktar, birim ve bağlantıyı
+  içeriyor; mesaj yalnızca kullanıcı tarafından gönderiliyor.
+- **Durum:** Bekliyor
+
+## Aşama 9 — Formlar ve talep yönetimi
+
+Şartname aşaması: 6 — şartname 16, 17, 31
+
+- **Amaç:** Taleplerin toplanması, saklanması ve yönetilmesi.
+- **Ana işler:**
+  - Toplu alım formu ve genel iletişim formu
+  - Güvenli dosya yükleme (uzantı + MIME, boyut, güvenli ad, yetkili indirme)
+  - Spam koruması (oran sınırlama, honeypot, süre kontrolü)
+  - E-posta bildirimi (kayıt e-postadan bağımsız kalır)
+  - Admin talep listesi, filtreler, durum yönetimi, durum geçmişi, iç notlar
+- **Bağımlılık:** Aşama 8
+- **Tamamlanma kriterleri:** Geçerli form kaydediliyor, panelde "Yeni" olarak
+  görünüyor, e-posta hatası kaydı bozmuyor.
+- **Durum:** Bekliyor
+
+## Aşama 10 — İçe ve dışa aktarma
+
+Şartname aşaması: 7 — şartname 21, 22
+
+- **Amaç:** Ürünlerin XLSX/CSV ile toplu yönetimi.
+- **Ana işler:**
+  - Şablon indirme, dosya okuma, sütun eşleştirme
+  - Satır doğrulama, hata/uyarı raporu, önizleme ve onay
+  - Tekrar kayıt tespiti ve davranış seçimi
+  - İş kaydı (ImportJob/ImportRowResult), sonuç raporu indirme
+  - Ürün dışa aktarma (tüm/filtreli/seçili, yeniden içe aktarılabilir biçim)
+  - ZIP ile görsel eşleştirme (P1)
+- **Bağımlılık:** Aşama 6 (veri), Aşama 4 (panel)
+- **Tamamlanma kriterleri:** Hatalı satırlar önizlemede açıklanıyor;
+  onaysız hiçbir kayıt veritabanına yazılmıyor.
+- **Durum:** Bekliyor
+
+## Aşama 11 — SEO, güvenlik ve performans
+
+Şartname aşaması: 8 — şartname 24, 26, 27, 25
+
+- **Amaç:** Yayına uygun kalite seviyesi.
+- **Ana işler:**
+  - Metadata, canonical, hreflang, Open Graph
+  - Dinamik sitemap ve robots.txt
+  - Yapısal veri (LocalBusiness, Product, BreadcrumbList, WebSite)
+  - Güvenlik başlıkları, CSRF, XSS temizleme, oran sınırlama
+  - Audit log (P1), slug yönlendirmeleri (P1)
+  - Görsel optimizasyonu, indeks kontrolü, erişilebilirlik denetimi
+- **Bağımlılık:** Aşama 9, Aşama 10
+- **Tamamlanma kriterleri:** Sitemap/robots doğru, admin indekslenmiyor,
+  temel erişilebilirlik ve performans hedefleri karşılanıyor.
+- **Durum:** Bekliyor
+
+## Aşama 12 — Testler ve yayınlama hazırlığı
+
+Şartname aşaması: 9 — şartname 39, 44, 49
+
+- **Amaç:** Teslim edilebilir, belgelenmiş ve test edilmiş sürüm.
+- **Ana işler:**
+  - Birim testleri (WhatsApp mesajı, slug, telefon, birim, import doğrulama)
+  - Entegrasyon testleri ve temel E2E akışları
+  - Hata sayfaları (404/403/500), yüklenme ve boş durumlar
+  - Üretim build, migration/seed talimatları, deployment rehberi
+  - Yedekleme ve geri yükleme notları, README, kabul kontrol listesi
+- **Bağımlılık:** Aşama 11
+- **Tamamlanma kriterleri:** Şartname 40'taki kabul kriterleri ve 44.3'teki
+  üretim öncesi kontrol listesi karşılanıyor.
+- **Durum:** Bekliyor

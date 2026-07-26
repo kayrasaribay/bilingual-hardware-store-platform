@@ -1,0 +1,42 @@
+# Bağımlılıklar
+node_modules/
+.pnp
+.pnp.js
+
+# Next.js
+.next/
+out/
+build/
+next-env.d.ts
+
+# Ortam değişkenleri (gerçek değerler asla repoya girmez)
+.env
+.env.local
+.env.*.local
+
+# Test ve kapsam çıktıları
+coverage/
+test-results/
+playwright-report/
+.playwright/
+
+# Geliştirme ortamında yerel dosya yüklemeleri
+/uploads/
+/public/uploads/
+
+# Günlükler
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# İşletim sistemi ve editör
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Diğer
+*.tsbuildinfo
+.vercel
