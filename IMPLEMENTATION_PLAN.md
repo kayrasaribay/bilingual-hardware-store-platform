@@ -103,7 +103,7 @@ Notlar:
 - **Bağımlılık:** Aşama 2
 - **Tamamlanma kriterleri:** Yetkisiz istek admin rotalarına erişemiyor;
   giriş/çıkış çalışıyor; ilk yönetici komutla oluşturulabiliyor.
-- **Durum:** Bekliyor
+- **Durum:** Tamamlandı
 
 ## Aşama 4 — Yönetim paneli kabuğu ve site ayarları
 

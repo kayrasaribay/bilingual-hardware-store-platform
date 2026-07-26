@@ -91,8 +91,42 @@ model AdminUser {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  uploadedMedia         MediaAsset[]
-  inquiryStatusChanges  InquiryStatusHistory[]
+  uploadedMedia        MediaAsset[]
+  inquiryStatusChanges InquiryStatusHistory[]
+  sessions             AdminSession[]
+}
+
+/// Oturumlar veritabanında tutulur; çerezde yalnızca rastgele bir jeton bulunur.
+/// Böylece parola değiştiğinde diğer oturumlar sonlandırılabilir (şartname 27.2).
+model AdminSession {
+  id          String   @id @default(uuid())
+  /// Jetonun kendisi değil, SHA-256 özeti saklanır.
+  tokenHash   String   @unique
+  adminUserId String
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+  lastUsedAt  DateTime @default(now())
+  ipAddress   String?
+  userAgent   String?
+
+  adminUser AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+
+  @@index([adminUserId])
+  @@index([expiresAt])
+}
+
+/// Giriş denemeleri; oran sınırlama ve başarısız giriş logu için (şartname 27.2).
+model LoginAttempt {
+  id         String   @id @default(uuid())
+  /// Denenen kullanıcı adı veya e-posta. Parola hiçbir zaman saklanmaz.
+  identifier String
+  ipAddress  String?
+  userAgent  String?
+  successful Boolean
+  createdAt  DateTime @default(now())
+
+  @@index([identifier, createdAt])
+  @@index([ipAddress, createdAt])
 }
 
 // ---------------------------------------------------------------------------
