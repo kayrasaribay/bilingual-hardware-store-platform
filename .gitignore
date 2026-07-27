@@ -43,3 +43,6 @@ Thumbs.db
 
 # Prisma tarafından üretilen istemci (npm run db:generate ile oluşturulur)
 src/generated/
+
+# Proje klasoru icinde bulunan ayri git deposu (yanlislikla eklenmesin)
+hardware-store-platform/

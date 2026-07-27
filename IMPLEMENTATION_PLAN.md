@@ -119,7 +119,9 @@ Notlar:
 - **Bağımlılık:** Aşama 3
 - **Tamamlanma kriterleri:** Yönetici firma bilgilerini kod değiştirmeden
   güncelleyebiliyor ve değerler veritabanından okunuyor.
-- **Durum:** Bekliyor
+- **Durum:** Devam Ediyor — sunucu tarafı (doğrulama şemaları, ayar servisi,
+  tekil kayıt ve çeviri garantisi) tamamlandı. Arayüz kısmı 21st.dev MCP
+  bağlandıktan sonra yapılacak; bileşenler önce orada aranacaktır.
 
 ## Aşama 5 — Kategori ve marka yönetimi
 
