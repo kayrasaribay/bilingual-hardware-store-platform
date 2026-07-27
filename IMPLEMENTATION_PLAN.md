@@ -119,9 +119,45 @@ Notlar:
 - **Bağımlılık:** Aşama 3
 - **Tamamlanma kriterleri:** Yönetici firma bilgilerini kod değiştirmeden
   güncelleyebiliyor ve değerler veritabanından okunuyor.
-- **Durum:** Devam Ediyor — sunucu tarafı (doğrulama şemaları, ayar servisi,
-  tekil kayıt ve çeviri garantisi) tamamlandı. Arayüz kısmı 21st.dev MCP
-  bağlandıktan sonra yapılacak; bileşenler önce orada aranacaktır.
+- **Durum:** Devam Ediyor — sunucu tarafı bitti, arayüz 21st.dev MCP'ye bağlı.
+
+### Aşama 4 — tamamlanan sunucu tarafı
+
+- Doğrulama şemaları (firma, iletişim, çalışma saatleri, hizmet bölgesi,
+  sosyal medya, tema, SEO, hero)
+- Ayar servisi: tekil kayıt garantisi, eksik dil satırı onarımı, işlemsel
+  güncelleme, her çağrıda `requireAdmin()`
+- Şartname 18.8 alan denetimi sonucu eklenen 5 eksik alan (aşağıya bakınız)
+- Vitest test altyapısı + 47 test (ayrı test veritabanı)
+
+### Aşama 4 — bekleyen arayüz işleri
+
+21st.dev MCP bağlanmadan başlanmayacak (kullanıcı kararı):
+
+- Admin menüsü (şartname 43)
+- Gösterge paneli kartları (şartname 18.2)
+- Site ayarları sayfası ve 7 form grubu
+- Çalışma saatleri düzenleyicisi
+- Logo, favicon ve sosyal paylaşım görseli yükleme akışı
+- Başarı/hata bildirimleri, kaydedilmemiş değişiklik uyarısı, onay diyaloğu
+- Mobil uyumlu admin düzeni
+
+### Şartname 18.8 alan denetimi (27 Temmuz 2026)
+
+Ayar grupları şartname 18.8 ile madde madde karşılaştırıldı. Eksik bulunan
+5 alan **Aşama 4 kapsamında zorunlu** kabul edilip modele ve doğrulama
+şemalarına eklendi; gerekçe: hepsi 18.8'in ayar gruplarında açıkça listeli ve
+bu aşamanın teslim ettiği ayarlar sayfasına ait.
+
+| Alan                    | Nereye eklendi                         | Tüketileceği aşama      |
+| ----------------------- | -------------------------------------- | ----------------------- |
+| Vergi/resmi bilgiler    | `SiteSettings.taxInfo`                 | Aşama 4 formu           |
+| Açık/koyu logo seçimi   | `SiteSettings.logoVariant`             | Aşama 7 (header)        |
+| İşletme türü            | `SiteSettings.businessType`            | Aşama 11 (yapısal veri) |
+| Site doğrulama kodları  | `SiteSettings.siteVerificationCodes`   | Aşama 11 (meta)         |
+| Sosyal paylaşım görseli | `SiteSettings.socialShareImageMediaId` | Aşama 11 (Open Graph)   |
+
+Migration: `20260727171252_add_missing_site_settings_fields`.
 
 ## Aşama 5 — Kategori ve marka yönetimi
 

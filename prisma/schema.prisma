@@ -138,6 +138,9 @@ model SiteSettings {
   id                 String  @id @default(uuid())
   companyName        String  @default("")
   companyShortName   String  @default("")
+  /// Vergi dairesi, vergi numarası veya ticaret sicil bilgisi
+  /// (şartname 18.8 Firma bilgileri, isteğe bağlı).
+  taxInfo            String?
   phone              String  @default("")
   secondaryPhone     String?
   whatsappNumber     String  @default("")
@@ -154,6 +157,14 @@ model SiteSettings {
   serviceAreas       String[] @default([])
   primaryColor       String  @default("#0f766e")
   secondaryColor     String  @default("#1c1917")
+  /// Yüklenen logonun açık mı koyu mu olduğu; arayüz logoyu uygun zeminde
+  /// gösterir (şartname 18.8 Tema). LIGHT veya DARK.
+  logoVariant        String  @default("DARK")
+  /// Yapısal veride kullanılacak işletme türü, örn. HardwareStore
+  /// (şartname 18.8 SEO, 24.4). Aşama 11'de şemaya dönüştürülür.
+  businessType       String?
+  /// Arama motoru doğrulama kodları: google, bing, yandex (şartname 18.8 SEO).
+  siteVerificationCodes Json @default("{}")
   defaultLocale      Locale  @default(TR)
   /// Haftalık çalışma programı (şartname 15.3).
   openingHours       Json    @default("{}")
@@ -167,10 +178,13 @@ model SiteSettings {
   logoMediaId               String?
   faviconMediaId            String?
   defaultProductImageMediaId String?
+  /// Open Graph paylaşım görseli (şartname 18.8 SEO, 24.1).
+  socialShareImageMediaId   String?
 
   logoMedia               MediaAsset? @relation("SiteSettingsLogo", fields: [logoMediaId], references: [id], onDelete: SetNull)
   faviconMedia            MediaAsset? @relation("SiteSettingsFavicon", fields: [faviconMediaId], references: [id], onDelete: SetNull)
   defaultProductImageMedia MediaAsset? @relation("SiteSettingsDefaultProductImage", fields: [defaultProductImageMediaId], references: [id], onDelete: SetNull)
+  socialShareImageMedia   MediaAsset? @relation("SiteSettingsSocialShareImage", fields: [socialShareImageMediaId], references: [id], onDelete: SetNull)
 
   translations SiteSettingsTranslation[]
 }
@@ -391,6 +405,7 @@ model MediaAsset {
   siteSettingsLogos        SiteSettings[] @relation("SiteSettingsLogo")
   siteSettingsFavicons     SiteSettings[] @relation("SiteSettingsFavicon")
   siteSettingsDefaultImages SiteSettings[] @relation("SiteSettingsDefaultProductImage")
+  siteSettingsShareImages  SiteSettings[] @relation("SiteSettingsSocialShareImage")
 
   @@index([deletedAt])
 }

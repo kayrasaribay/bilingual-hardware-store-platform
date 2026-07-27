@@ -36,6 +36,8 @@ const phoneSchema = z
 export const companySettingsSchema = z.object({
   companyName: text(120).min(1, "Firma adı zorunludur."),
   companyShortName: text(60),
+  /// Vergi dairesi, vergi numarası, ticaret sicil no gibi resmi bilgiler.
+  taxInfo: text(300).transform((v) => (v === "" ? null : v)),
   shortDescriptionTr: text(300),
   shortDescriptionEn: text(300),
 });
@@ -91,6 +93,8 @@ export const socialSettingsSchema = z.object({ socialLinks: socialLinksSchema })
 export const themeSettingsSchema = z.object({
   primaryColor: hexColorSchema,
   secondaryColor: hexColorSchema,
+  /// Yüklenen logonun açık mı koyu mu olduğu (şartname 18.8 Tema).
+  logoVariant: z.enum(["LIGHT", "DARK"], { message: "Logo türü açık veya koyu olmalıdır." }),
   logoMediaId: z.uuid().nullable(),
   faviconMediaId: z.uuid().nullable(),
   defaultProductImageMediaId: z.uuid().nullable(),
@@ -98,11 +102,35 @@ export const themeSettingsSchema = z.object({
 
 // --- SEO ---------------------------------------------------------------------
 
+/**
+ * Yapısal veride kullanılabilecek işletme türleri (schema.org).
+ * Liste veritabanı enum'u değildir; yeni tür eklemek migration gerektirmez.
+ */
+export const BUSINESS_TYPES = [
+  "HardwareStore",
+  "HomeGoodsStore",
+  "GardenStore",
+  "ElectronicsStore",
+  "FurnitureStore",
+  "Store",
+] as const;
+
+export const siteVerificationCodesSchema = z.object({
+  google: text(120).transform((v) => (v === "" ? null : v)),
+  bing: text(120).transform((v) => (v === "" ? null : v)),
+  yandex: text(120).transform((v) => (v === "" ? null : v)),
+});
+
 export const seoSettingsSchema = z.object({
   defaultSeoTitleTr: text(70),
   defaultSeoTitleEn: text(70),
   defaultSeoDescriptionTr: text(180),
   defaultSeoDescriptionEn: text(180),
+  businessType: z
+    .union([z.enum(BUSINESS_TYPES), z.literal("")])
+    .transform((v) => (v === "" ? null : v)),
+  siteVerificationCodes: siteVerificationCodesSchema,
+  socialShareImageMediaId: z.uuid().nullable(),
 });
 
 // --- Ana sayfa tanıtım alanı (şartname 9.2) ----------------------------------
@@ -127,3 +155,4 @@ export type ThemeSettingsInput = z.infer<typeof themeSettingsSchema>;
 export type SeoSettingsInput = z.infer<typeof seoSettingsSchema>;
 export type HeroSettingsInput = z.infer<typeof heroSettingsSchema>;
 export type SocialLinks = z.infer<typeof socialLinksSchema>;
+export type SiteVerificationCodes = z.infer<typeof siteVerificationCodesSchema>;
