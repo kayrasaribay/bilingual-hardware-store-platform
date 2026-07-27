@@ -2,7 +2,7 @@
 
 import { saveServiceAreaSettings } from "@/app/admin/(panel)/settings/actions";
 import { TextAreaField, TextField } from "@/components/admin/field";
-import { SettingsSection } from "@/components/admin/settings-section";
+import { FormSection } from "@/components/admin/form-section";
 
 type ServiceAreaFormProps = {
   primaryLocation: string;
@@ -13,7 +13,7 @@ type ServiceAreaFormProps = {
 
 export function ServiceAreaForm(props: ServiceAreaFormProps) {
   return (
-    <SettingsSection
+    <FormSection
       title="Hizmet Bölgesi"
       description="Mağazanın bulunduğu yer ve hizmet verdiği yakın bölgeler."
       action={saveServiceAreaSettings}
@@ -48,6 +48,6 @@ export function ServiceAreaForm(props: ServiceAreaFormProps) {
           />
         </>
       )}
-    </SettingsSection>
+    </FormSection>
   );
 }

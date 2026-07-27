@@ -2,23 +2,51 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 
-export type SettingsFormState = {
+export type FormState = {
   status: "idle" | "success" | "error";
   message?: string;
   fieldErrors?: Record<string, string[]>;
 };
 
-export const initialSettingsFormState: SettingsFormState = { status: "idle" };
+export const initialFormState: FormState = { status: "idle" };
 
-type SettingsSectionProps = {
+/**
+ * Sıfırlanan bir alana gönderilen değeri geri yazar.
+ * Gizli alanlar ve dosya seçicileri kendi durumlarını koruduğu için atlanır.
+ */
+function restoreValue(element: Element, values: FormData): void {
+  const isField =
+    element instanceof HTMLInputElement ||
+    element instanceof HTMLTextAreaElement ||
+    element instanceof HTMLSelectElement;
+
+  if (!isField || element.name === "" || element.type === "hidden" || element.type === "file") {
+    return;
+  }
+
+  if (element instanceof HTMLInputElement && element.type === "checkbox") {
+    element.checked = values.get(element.name) === "on";
+    return;
+  }
+
+  const value = values.get(element.name);
+
+  if (typeof value === "string") {
+    element.value = value;
+  }
+}
+
+type FormSectionProps = {
   title: string;
   description?: string;
-  action: (state: SettingsFormState, formData: FormData) => Promise<SettingsFormState>;
+  submitLabel?: string;
+  action: (state: FormState, formData: FormData) => Promise<FormState>;
   children: (fieldErrors: Record<string, string[]> | undefined) => React.ReactNode;
 };
 
 /**
- * Ayar gruplarının ortak kabuğu.
+ * Panel formlarının ortak kabuğu. Site ayarları grupları ve katalog
+ * (kategori/marka) formları aynı davranışı paylaşır.
  *
  * Kaydet çubuğu 21st.dev "Save Changes Toast" bileşeninden uyarlanmıştır:
  * kaydedilmemiş değişiklik → kaydediliyor → kaydedildi durumları ve
@@ -27,10 +55,34 @@ type SettingsSectionProps = {
  *
  * İş mantığı burada değildir; doğrulama ve kayıt sunucu eyleminde yapılır.
  */
-export function SettingsSection({ title, description, action, children }: SettingsSectionProps) {
-  const [state, formAction, isPending] = useActionState(action, initialSettingsFormState);
+export function FormSection({
+  title,
+  description,
+  submitLabel = "Kaydet",
+  action,
+  children,
+}: FormSectionProps) {
+  const [state, formAction, isPending] = useActionState(action, initialFormState);
   const [isDirty, setDirty] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const submitted = useRef<FormData | null>(null);
+
+  // React, sunucu eylemi bittiğinde formu otomatik olarak sıfırlar. Bu, başarılı
+  // kayıtta istenen davranıştır ama doğrulama hatasında yöneticinin yazdığı
+  // değerlerin silinmesine yol açar. Bu yüzden gönderilen değerler saklanır ve
+  // hata dönerse alanlara geri yazılır (şartname 41.2).
+  useEffect(() => {
+    const form = formRef.current;
+    const values = submitted.current;
+
+    if (state.status !== "error" || form === null || values === null) {
+      return;
+    }
+
+    for (const element of Array.from(form.elements)) {
+      restoreValue(element, values);
+    }
+  }, [state]);
 
   // Başarılı kayıttan sonra form artık "değişmiş" sayılmaz.
   // Sunucu yanıtı değiştiğinde durum render sırasında düzeltilir; böylece
@@ -72,7 +124,10 @@ export function SettingsSection({ title, description, action, children }: Settin
 
       <form
         ref={formRef}
-        action={formAction}
+        action={(formData) => {
+          submitted.current = formData;
+          formAction(formData);
+        }}
         onChange={() => setDirty(true)}
         className="mt-4 space-y-4"
         noValidate
@@ -96,7 +151,7 @@ export function SettingsSection({ title, description, action, children }: Settin
             disabled={isPending}
             className="rounded bg-accent px-4 py-2 text-sm text-accent-foreground disabled:opacity-60"
           >
-            {isPending ? "Kaydediliyor…" : "Kaydet"}
+            {isPending ? "Kaydediliyor…" : submitLabel}
           </button>
 
           {isDirty && !isPending ? (

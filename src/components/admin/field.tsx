@@ -77,7 +77,7 @@ export function TextField({
   name,
   type = "text",
   ...rest
-}: BaseInputProps & { type?: "text" | "email" | "url" | "time" | "color" }) {
+}: BaseInputProps & { type?: "text" | "email" | "url" | "time" | "color" | "number" }) {
   return (
     <Field {...rest}>
       {(fieldProps) => (
@@ -106,6 +106,40 @@ export function TextAreaField({ name, rows = 3, ...rest }: BaseInputProps & { ro
         />
       )}
     </Field>
+  );
+}
+
+/** Onay kutusu; etiket kutunun yanında durur. */
+export function CheckboxField({
+  name,
+  label,
+  hint,
+  defaultChecked,
+}: {
+  name: string;
+  label: string;
+  hint?: string;
+  defaultChecked?: boolean;
+}) {
+  const id = useId();
+
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center gap-2">
+        <input
+          id={id}
+          type="checkbox"
+          name={name}
+          defaultChecked={defaultChecked}
+          className="size-4 accent-accent"
+        />
+        <label htmlFor={id} className="text-sm font-medium">
+          {label}
+        </label>
+      </div>
+
+      {hint ? <p className="text-xs text-foreground-muted">{hint}</p> : null}
+    </div>
   );
 }
 

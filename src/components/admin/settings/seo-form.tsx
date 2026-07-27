@@ -3,7 +3,7 @@
 import { saveSeoSettings } from "@/app/admin/(panel)/settings/actions";
 import { SelectField, TextAreaField, TextField } from "@/components/admin/field";
 import { MediaPicker } from "@/components/admin/media-picker";
-import { SettingsSection } from "@/components/admin/settings-section";
+import { FormSection } from "@/components/admin/form-section";
 import { BUSINESS_TYPES } from "@/server/settings/schemas";
 
 /** İşletme türü etiketleri; değerler schema.org karşılıklarıdır. */
@@ -30,7 +30,7 @@ type SeoFormProps = {
 
 export function SeoForm(props: SeoFormProps) {
   return (
-    <SettingsSection
+    <FormSection
       title="SEO Ayarları"
       description="Arama motorlarında görünen varsayılan başlık ve açıklamalar."
       action={saveSeoSettings}
@@ -108,6 +108,6 @@ export function SeoForm(props: SeoFormProps) {
           </div>
         </>
       )}
-    </SettingsSection>
+    </FormSection>
   );
 }

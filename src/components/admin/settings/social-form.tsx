@@ -2,7 +2,7 @@
 
 import { saveSocialSettings } from "@/app/admin/(panel)/settings/actions";
 import { TextField } from "@/components/admin/field";
-import { SettingsSection } from "@/components/admin/settings-section";
+import { FormSection } from "@/components/admin/form-section";
 import type { SocialLinks } from "@/server/settings/schemas";
 
 /** Panelde sabit üç ek bağlantı satırı gösterilir. */
@@ -10,7 +10,7 @@ const OTHER_SLOTS = [0, 1, 2];
 
 export function SocialForm({ socialLinks }: { socialLinks: SocialLinks }) {
   return (
-    <SettingsSection
+    <FormSection
       title="Sosyal Medya"
       description="Boş bırakılan bağlantılar sitede gösterilmez."
       action={saveSocialSettings}
@@ -70,6 +70,6 @@ export function SocialForm({ socialLinks }: { socialLinks: SocialLinks }) {
           </div>
         </>
       )}
-    </SettingsSection>
+    </FormSection>
   );
 }

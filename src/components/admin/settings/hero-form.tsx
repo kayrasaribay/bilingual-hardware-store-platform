@@ -2,7 +2,7 @@
 
 import { saveHeroSettings } from "@/app/admin/(panel)/settings/actions";
 import { TextAreaField, TextField } from "@/components/admin/field";
-import { SettingsSection } from "@/components/admin/settings-section";
+import { FormSection } from "@/components/admin/form-section";
 
 type HeroFormProps = {
   heroTitleTr: string;
@@ -17,7 +17,7 @@ type HeroFormProps = {
 
 export function HeroForm(props: HeroFormProps) {
   return (
-    <SettingsSection
+    <FormSection
       title="Ana Sayfa Tanıtım Alanı"
       description="Ana sayfanın en üstünde görünen başlık, açıklama ve buton metinleri."
       action={saveHeroSettings}
@@ -79,6 +79,6 @@ export function HeroForm(props: HeroFormProps) {
           </div>
         </>
       )}
-    </SettingsSection>
+    </FormSection>
   );
 }

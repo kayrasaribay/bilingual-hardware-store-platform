@@ -2,7 +2,7 @@
 
 import { saveCompanySettings } from "@/app/admin/(panel)/settings/actions";
 import { TextAreaField, TextField } from "@/components/admin/field";
-import { SettingsSection } from "@/components/admin/settings-section";
+import { FormSection } from "@/components/admin/form-section";
 
 type CompanyFormProps = {
   companyName: string;
@@ -14,7 +14,7 @@ type CompanyFormProps = {
 
 export function CompanyForm(props: CompanyFormProps) {
   return (
-    <SettingsSection
+    <FormSection
       title="Firma Bilgileri"
       description="Site genelinde görünen firma adı ve tanıtım metinleri."
       action={saveCompanySettings}
@@ -57,6 +57,6 @@ export function CompanyForm(props: CompanyFormProps) {
           />
         </>
       )}
-    </SettingsSection>
+    </FormSection>
   );
 }

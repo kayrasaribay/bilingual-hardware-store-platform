@@ -1,23 +1,14 @@
 import { z } from "zod";
 
+import { optionalUrl, text, urlSchema } from "@/lib/validation/fields";
+
 import { openingHoursSchema } from "./opening-hours";
 
 /**
  * Site ayarları doğrulama şemaları (şartname 18.8, 30.1).
  * Ayarlar panelde gruplar halinde düzenlendiği için her grup ayrı şemaya sahiptir.
+ * Ortak alan tanımları `@/lib/validation/fields` dosyasındadır.
  */
-
-/** Yalnızca güvenli protokollere izin verilir (şartname 30.1). */
-const urlSchema = z
-  .url("Geçerli bir bağlantı girin.")
-  .refine(
-    (value) => value.startsWith("https://") || value.startsWith("http://"),
-    "Bağlantı http:// veya https:// ile başlamalıdır.",
-  );
-
-const optionalUrl = z.union([urlSchema, z.literal("")]).transform((v) => (v === "" ? null : v));
-
-const text = (max: number) => z.string().trim().max(max, `En fazla ${max} karakter girilebilir.`);
 
 const hexColorSchema = z
   .string()

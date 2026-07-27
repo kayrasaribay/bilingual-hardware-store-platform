@@ -2,7 +2,7 @@
 
 import { saveContactSettings } from "@/app/admin/(panel)/settings/actions";
 import { TextAreaField, TextField } from "@/components/admin/field";
-import { SettingsSection } from "@/components/admin/settings-section";
+import { FormSection } from "@/components/admin/form-section";
 
 type ContactFormProps = {
   phone: string;
@@ -19,7 +19,7 @@ type ContactFormProps = {
 
 export function ContactForm(props: ContactFormProps) {
   return (
-    <SettingsSection
+    <FormSection
       title="İletişim Bilgileri"
       description="Telefon, WhatsApp, adres ve harita bilgileri."
       action={saveContactSettings}
@@ -104,6 +104,6 @@ export function ContactForm(props: ContactFormProps) {
           </div>
         </>
       )}
-    </SettingsSection>
+    </FormSection>
   );
 }

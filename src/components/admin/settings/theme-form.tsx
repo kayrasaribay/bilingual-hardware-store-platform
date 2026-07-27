@@ -3,7 +3,7 @@
 import { saveThemeSettings } from "@/app/admin/(panel)/settings/actions";
 import { SelectField, TextField } from "@/components/admin/field";
 import { MediaPicker } from "@/components/admin/media-picker";
-import { SettingsSection } from "@/components/admin/settings-section";
+import { FormSection } from "@/components/admin/form-section";
 
 type ThemeFormProps = {
   primaryColor: string;
@@ -16,7 +16,7 @@ type ThemeFormProps = {
 
 export function ThemeForm(props: ThemeFormProps) {
   return (
-    <SettingsSection
+    <FormSection
       title="Tema ve Marka Görünümü"
       description="Site renkleri, logo ve varsayılan görseller."
       action={saveThemeSettings}
@@ -72,6 +72,6 @@ export function ThemeForm(props: ThemeFormProps) {
           />
         </>
       )}
-    </SettingsSection>
+    </FormSection>
   );
 }

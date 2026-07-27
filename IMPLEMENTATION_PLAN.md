@@ -153,7 +153,7 @@ Testler: Vitest altyapısı + 60 test (47 mevcut, 13 yeni) ve tarayıcıda
 - Üretim için S3 uyumlu depolama adaptörü (şartname 23.1): şu an yalnızca
   `local` sağlayıcı uygulanmıştır, diğer değerde açık hata verir
 - Silme onay diyaloğu: bu aşamada yıkıcı işlem bulunmadığı için eklenmedi,
-  ilk gerçek silme işlemiyle (Aşama 5) gelecek
+  ilk gerçek silme işlemiyle (Aşama 5) gelecek — **Aşama 5'te eklendi**
 
 ### Şartname 18.8 alan denetimi (27 Temmuz 2026)
 
@@ -185,7 +185,46 @@ Migration: `20260727171252_add_missing_site_settings_fields`.
 - **Bağımlılık:** Aşama 4
 - **Tamamlanma kriterleri:** İki seviyeli kategori ve marka oluşturulabiliyor;
   slug'lar dil içinde benzersiz; bağlı kayıtlı silme engelleniyor.
-- **Durum:** Bekliyor
+- **Durum:** Tamamlandı
+
+### Aşama 5 — teslim edilenler
+
+Sunucu tarafı:
+
+- Slug üretimi (`src/lib/slug.ts`): Türkçe karakter eşlemesi, tek tire,
+  uzunluk sınırı (şartname 20.4)
+- Kategori şeması ve servisi: iki dilde zorunlu ad, dil başına benzersiz slug,
+  iki seviye sınırı, kendi altına taşıma yasağı, silme koruması
+- Marka şeması ve servisi: slug benzersizliği, güvenli bağlantı doğrulaması,
+  bağlı ürünü olan markanın silinmemesi
+- `RuleError`: şemadan geçen ama veritabanı durumuna göre reddedilen girdiler
+  için ortak hata türü; sunucu eylemi ilgili alanın altında gösterir
+
+Arayüz:
+
+- `/admin/categories` ve `/admin/brands` listeleri (hiyerarşik gösterim,
+  bağlı kayıt sayıları, boş durum, sonuç bildirimi)
+- Ekleme ve düzenleme sayfaları, ortak `FormSection` kabuğu üzerinde
+- Silme onay diyaloğu (`ConfirmDialog`): tarayıcının `<dialog>` öğesi,
+  bağlı kayıt varsa gerekçe gösterilir ve silme düğmesi sunulmaz
+
+Testler: 37 yeni test (toplam 97) ve tarayıcıda 47 kontrollük Aşama 5
+doğrulaması; Aşama 4'ün 40 kontrolü de yeniden çalıştırıldı.
+
+**Aşama 4 kodunda düzeltilen hata:** React, sunucu eylemi bittiğinde formu
+otomatik sıfırlıyordu; doğrulama hatasında yöneticinin yazdığı bütün değerler
+siliniyordu. `FormSection` artık gönderilen değerleri hata durumunda alanlara
+geri yazıyor. Düzeltme site ayarları formlarını da kapsar.
+
+### Aşama 5 — sonraki aşamalara bırakılanlar
+
+- Sürükle-bırak sıralama: sıra sayısal alanla yönetiliyor (şartname 13.3'ü
+  karşılar), ek paket gerektirmesin diye tercih edilmedi
+- Kategori silinirken "ürünleri şu kategoriye taşı" seçeneği: şartname 18.5
+  iki seçenekten birini istiyor, silme engelleme uygulandı; taşıma toplu
+  işlemlerle birlikte Aşama 6'da değerlendirilecek
+- Kategori/marka için slug değişikliğinde kalıcı yönlendirme kaydı
+  (şartname 20.4 önerisi): `Redirect` modeliyle birlikte Aşama 11
 
 ## Aşama 6 — Ürün yönetimi
 

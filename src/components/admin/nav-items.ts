@@ -14,8 +14,8 @@ export type NavItem = {
 export const NAV_ITEMS: NavItem[] = [
   { label: "Gösterge Paneli", href: "/admin", available: true },
   { label: "Ürünler", href: "/admin/products", available: false },
-  { label: "Kategoriler", href: "/admin/categories", available: false },
-  { label: "Markalar", href: "/admin/brands", available: false },
+  { label: "Kategoriler", href: "/admin/categories", available: true },
+  { label: "Markalar", href: "/admin/brands", available: true },
   { label: "Talepler", href: "/admin/requests", available: false },
   { label: "İçe Aktarma", href: "/admin/import", available: false },
   { label: "Dışa Aktarma", href: "/admin/export", available: false },

@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import type { z } from "zod";
 
-import type { SettingsFormState } from "@/components/admin/settings-section";
+import type { FormState } from "@/components/admin/form-section";
+import { checkbox, text } from "@/lib/form-data";
 import { toFieldErrors } from "@/lib/validation/field-errors";
 import { requireAdmin } from "@/server/auth/session";
 import { uploadImage } from "@/server/media/service";
@@ -29,16 +30,6 @@ import { updateSiteSettings, type SiteSettingsUpdate } from "@/server/settings/s
  */
 
 const SETTINGS_PATH = "/admin/settings";
-
-function text(formData: FormData, name: string): string {
-  const value = formData.get(name);
-
-  return typeof value === "string" ? value : "";
-}
-
-function checkbox(formData: FormData, name: string): boolean {
-  return formData.get(name) === "on";
-}
 
 /** Boş bırakılan sayısal alanlar null olur. */
 function optionalNumber(formData: FormData, name: string): number | null {
@@ -68,7 +59,7 @@ function optionalUuid(formData: FormData, name: string): string | null {
 }
 
 /** Şema hatasını forma uygun duruma çevirir. */
-function invalid(issues: z.core.$ZodIssue[]): SettingsFormState {
+function invalid(issues: z.core.$ZodIssue[]): FormState {
   return {
     status: "error",
     message: "Gönderilen bilgilerde hata var. Lütfen işaretli alanları düzeltin.",
@@ -76,7 +67,7 @@ function invalid(issues: z.core.$ZodIssue[]): SettingsFormState {
   };
 }
 
-async function save(update: SiteSettingsUpdate): Promise<SettingsFormState> {
+async function save(update: SiteSettingsUpdate): Promise<FormState> {
   await updateSiteSettings(update);
   revalidatePath(SETTINGS_PATH);
 
@@ -86,9 +77,9 @@ async function save(update: SiteSettingsUpdate): Promise<SettingsFormState> {
 // --- Firma bilgileri ---------------------------------------------------------
 
 export async function saveCompanySettings(
-  _state: SettingsFormState,
+  _state: FormState,
   formData: FormData,
-): Promise<SettingsFormState> {
+): Promise<FormState> {
   await requireAdmin();
 
   const parsed = companySettingsSchema.safeParse({
@@ -117,9 +108,9 @@ export async function saveCompanySettings(
 // --- İletişim ----------------------------------------------------------------
 
 export async function saveContactSettings(
-  _state: SettingsFormState,
+  _state: FormState,
   formData: FormData,
-): Promise<SettingsFormState> {
+): Promise<FormState> {
   await requireAdmin();
 
   const parsed = contactSettingsSchema.safeParse({
@@ -145,9 +136,9 @@ export async function saveContactSettings(
 // --- Çalışma saatleri --------------------------------------------------------
 
 export async function saveWorkingHoursSettings(
-  _state: SettingsFormState,
+  _state: FormState,
   formData: FormData,
-): Promise<SettingsFormState> {
+): Promise<FormState> {
   await requireAdmin();
 
   const openingHours = Object.fromEntries(
@@ -183,9 +174,9 @@ export async function saveWorkingHoursSettings(
 // --- Hizmet bölgesi ----------------------------------------------------------
 
 export async function saveServiceAreaSettings(
-  _state: SettingsFormState,
+  _state: FormState,
   formData: FormData,
-): Promise<SettingsFormState> {
+): Promise<FormState> {
   await requireAdmin();
 
   const parsed = serviceAreaSettingsSchema.safeParse({
@@ -215,9 +206,9 @@ export async function saveServiceAreaSettings(
 const OTHER_LINK_SLOTS = [0, 1, 2];
 
 export async function saveSocialSettings(
-  _state: SettingsFormState,
+  _state: FormState,
   formData: FormData,
-): Promise<SettingsFormState> {
+): Promise<FormState> {
   await requireAdmin();
 
   const other = OTHER_LINK_SLOTS.map((index) => ({
@@ -244,10 +235,7 @@ export async function saveSocialSettings(
 
 // --- Tema --------------------------------------------------------------------
 
-export async function saveThemeSettings(
-  _state: SettingsFormState,
-  formData: FormData,
-): Promise<SettingsFormState> {
+export async function saveThemeSettings(_state: FormState, formData: FormData): Promise<FormState> {
   await requireAdmin();
 
   const parsed = themeSettingsSchema.safeParse({
@@ -268,10 +256,7 @@ export async function saveThemeSettings(
 
 // --- SEO ---------------------------------------------------------------------
 
-export async function saveSeoSettings(
-  _state: SettingsFormState,
-  formData: FormData,
-): Promise<SettingsFormState> {
+export async function saveSeoSettings(_state: FormState, formData: FormData): Promise<FormState> {
   await requireAdmin();
 
   const parsed = seoSettingsSchema.safeParse({
@@ -311,10 +296,7 @@ export async function saveSeoSettings(
 
 // --- Ana sayfa tanıtım alanı -------------------------------------------------
 
-export async function saveHeroSettings(
-  _state: SettingsFormState,
-  formData: FormData,
-): Promise<SettingsFormState> {
+export async function saveHeroSettings(_state: FormState, formData: FormData): Promise<FormState> {
   await requireAdmin();
 
   const parsed = heroSettingsSchema.safeParse({

@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { saveWorkingHoursSettings } from "@/app/admin/(panel)/settings/actions";
 import { inputClassName } from "@/components/admin/field";
-import { SettingsSection } from "@/components/admin/settings-section";
+import { FormSection } from "@/components/admin/form-section";
 import type { OpeningHours } from "@/server/settings/opening-hours";
 import { WEEK_DAY_LABELS, WEEK_DAYS, type WeekDay } from "@/server/settings/opening-hours";
 
@@ -18,7 +18,7 @@ export function WorkingHoursForm({ openingHours }: { openingHours: OpeningHours 
   );
 
   return (
-    <SettingsSection
+    <FormSection
       title="Çalışma Saatleri"
       description="Kapalı günleri işaretleyin, açık günler için saat girin."
       action={saveWorkingHoursSettings}
@@ -45,7 +45,7 @@ export function WorkingHoursForm({ openingHours }: { openingHours: OpeningHours 
           ) : null}
         </>
       )}
-    </SettingsSection>
+    </FormSection>
   );
 }
 
