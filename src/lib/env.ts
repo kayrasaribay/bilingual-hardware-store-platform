@@ -12,6 +12,8 @@ const envSchema = z.object({
     .string()
     .min(1, "PostgreSQL bağlantı adresi gereklidir.")
     .startsWith("postgres", "Bağlantı adresi postgresql:// ile başlamalıdır."),
+  /** Görsel depolama sağlayıcısı. Üretimde S3 uyumlu depolama eklenecektir. */
+  STORAGE_PROVIDER: z.enum(["local", "s3"]).default("local"),
 });
 
 function readEnv() {

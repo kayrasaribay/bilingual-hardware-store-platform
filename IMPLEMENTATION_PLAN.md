@@ -119,28 +119,41 @@ Notlar:
 - **Bağımlılık:** Aşama 3
 - **Tamamlanma kriterleri:** Yönetici firma bilgilerini kod değiştirmeden
   güncelleyebiliyor ve değerler veritabanından okunuyor.
-- **Durum:** Devam Ediyor — sunucu tarafı bitti, arayüz 21st.dev MCP'ye bağlı.
+- **Durum:** Tamamlandı
 
-### Aşama 4 — tamamlanan sunucu tarafı
+### Aşama 4 — teslim edilenler
+
+Sunucu tarafı:
 
 - Doğrulama şemaları (firma, iletişim, çalışma saatleri, hizmet bölgesi,
   sosyal medya, tema, SEO, hero)
 - Ayar servisi: tekil kayıt garantisi, eksik dil satırı onarımı, işlemsel
   güncelleme, her çağrıda `requireAdmin()`
 - Şartname 18.8 alan denetimi sonucu eklenen 5 eksik alan (aşağıya bakınız)
-- Vitest test altyapısı + 47 test (ayrı test veritabanı)
+- Sağlayıcıdan bağımsız medya katmanı (yerel disk adaptörü) ve `/api/media/[id]`
 
-### Aşama 4 — bekleyen arayüz işleri
+Arayüz:
 
-21st.dev MCP bağlanmadan başlanmayacak (kullanıcı kararı):
+- Mobil uyumlu admin kabuğu, çekmece menü, aktif sayfa göstergesi (şartname 43)
+- Gösterge paneli: 6 sayaç kartı + son ürünler / son talepler (şartname 18.2)
+- `/admin/settings` ve sekiz ayar formu, her biri ayrı kaydedilir
+- Çalışma saatleri düzenleyicisi (kapalı gün, öğle arası desteği)
+- Logo, favicon, varsayılan ürün görseli ve sosyal paylaşım görseli seçme/yükleme
+- Başarı/hata bildirimleri, kaydedilmemiş değişiklik uyarısı, yükleniyor durumları
 
-- Admin menüsü (şartname 43)
-- Gösterge paneli kartları (şartname 18.2)
-- Site ayarları sayfası ve 7 form grubu
-- Çalışma saatleri düzenleyicisi
-- Logo, favicon ve sosyal paylaşım görseli yükleme akışı
-- Başarı/hata bildirimleri, kaydedilmemiş değişiklik uyarısı, onay diyaloğu
-- Mobil uyumlu admin düzeni
+Testler: Vitest altyapısı + 60 test (47 mevcut, 13 yeni) ve tarayıcıda
+40 kontrollük Aşama 4 doğrulaması.
+
+### Aşama 4 — sonraki aşamalara bırakılanlar
+
+- Gösterge panelindeki hızlı ekleme kartları (şartname 18.2): hedef sayfalar
+  Aşama 5–7'de doğduğunda eklenecek; çalışmayan buton bırakılmadı (48.18)
+- Görsel yeniden boyutlandırma ve küçük önizleme üretimi (şartname 23.3):
+  Aşama 6'nın ürün görseli işiyle birlikte
+- Üretim için S3 uyumlu depolama adaptörü (şartname 23.1): şu an yalnızca
+  `local` sağlayıcı uygulanmıştır, diğer değerde açık hata verir
+- Silme onay diyaloğu: bu aşamada yıkıcı işlem bulunmadığı için eklenmedi,
+  ilk gerçek silme işlemiyle (Aşama 5) gelecek
 
 ### Şartname 18.8 alan denetimi (27 Temmuz 2026)
 

@@ -35,7 +35,7 @@ export function LoginForm() {
           autoComplete="username"
           required
           aria-describedby={state.fieldErrors?.identifier ? "identifier-error" : undefined}
-          className="w-full rounded border border-[var(--color-border)] px-3 py-2"
+          className="w-full rounded border border-border px-3 py-2"
         />
         {state.fieldErrors?.identifier ? (
           <p id="identifier-error" className="text-sm text-red-700">
@@ -55,7 +55,7 @@ export function LoginForm() {
           autoComplete="current-password"
           required
           aria-describedby={state.fieldErrors?.password ? "password-error" : undefined}
-          className="w-full rounded border border-[var(--color-border)] px-3 py-2"
+          className="w-full rounded border border-border px-3 py-2"
         />
         {state.fieldErrors?.password ? (
           <p id="password-error" className="text-sm text-red-700">
@@ -67,7 +67,7 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={isPending}
-        className="w-full rounded bg-[var(--color-accent)] px-4 py-2 text-[var(--color-accent-foreground)] disabled:opacity-60"
+        className="w-full rounded bg-accent px-4 py-2 text-accent-foreground disabled:opacity-60"
       >
         {isPending ? "Giriş yapılıyor…" : "Giriş Yap"}
       </button>

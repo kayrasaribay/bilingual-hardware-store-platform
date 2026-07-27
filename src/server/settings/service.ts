@@ -70,10 +70,14 @@ export async function getSiteSettingsView(): Promise<SiteSettingsView> {
   };
 }
 
+/**
+ * Güncelleme girdisi "unchecked" tiptedir: medya alanları ilişki nesnesi yerine
+ * doğrudan kimlik (`logoMediaId` gibi) ile yazılabilsin diye.
+ */
 export type SiteSettingsUpdate = {
-  settings?: Prisma.SiteSettingsUpdateInput;
-  tr?: Prisma.SiteSettingsTranslationUpdateInput;
-  en?: Prisma.SiteSettingsTranslationUpdateInput;
+  settings?: Prisma.SiteSettingsUncheckedUpdateInput;
+  tr?: Prisma.SiteSettingsTranslationUncheckedUpdateInput;
+  en?: Prisma.SiteSettingsTranslationUncheckedUpdateInput;
 };
 
 /**
