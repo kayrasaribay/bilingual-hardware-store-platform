@@ -6,7 +6,10 @@ import { ServiceAreaForm } from "@/components/admin/settings/service-area-form";
 import { SocialForm } from "@/components/admin/settings/social-form";
 import { ThemeForm } from "@/components/admin/settings/theme-form";
 import { WorkingHoursForm } from "@/components/admin/settings/working-hours-form";
+import { HomepageFeaturesForm } from "@/components/admin/settings/homepage-features-form";
+import { StorePhotosForm } from "@/components/admin/settings/store-photos-form";
 import { requireAdmin } from "@/server/auth/session";
+import { listHomepageFeatures, listStorePhotos } from "@/server/homepage/service";
 import { siteVerificationCodesSchema } from "@/server/settings/schemas";
 import { getSiteSettingsView } from "@/server/settings/service";
 
@@ -20,7 +23,11 @@ export const dynamic = "force-dynamic";
 export default async function SettingsPage() {
   await requireAdmin();
 
-  const { settings, tr, en, openingHours, socialLinks } = await getSiteSettingsView();
+  const [{ settings, tr, en, openingHours, socialLinks }, features, photos] = await Promise.all([
+    getSiteSettingsView(),
+    listHomepageFeatures(),
+    listStorePhotos(),
+  ]);
   const verification = siteVerificationCodesSchema.safeParse(settings.siteVerificationCodes);
   const codes = verification.success
     ? verification.data
@@ -89,6 +96,9 @@ export default async function SettingsPage() {
       />
 
       <HeroForm
+        heroImageMediaId={settings.heroImageMediaId}
+        heroImageAltTr={tr.heroImageAlt}
+        heroImageAltEn={en.heroImageAlt}
         heroTitleTr={tr.heroTitle}
         heroTitleEn={en.heroTitle}
         heroDescriptionTr={tr.heroDescription}
@@ -98,6 +108,10 @@ export default async function SettingsPage() {
         heroSecondaryButtonTextTr={tr.heroSecondaryButtonText}
         heroSecondaryButtonTextEn={en.heroSecondaryButtonText}
       />
+
+      <HomepageFeaturesForm features={features} />
+
+      <StorePhotosForm photos={photos} />
     </div>
   );
 }

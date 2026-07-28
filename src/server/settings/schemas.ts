@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { optionalUrl, text, urlSchema } from "@/lib/validation/fields";
+import { optionalMediaId, optionalUrl, text, urlSchema } from "@/lib/validation/fields";
 
 import { openingHoursSchema } from "./opening-hours";
 
@@ -135,6 +135,10 @@ export const heroSettingsSchema = z.object({
   heroPrimaryButtonTextEn: text(40),
   heroSecondaryButtonTextTr: text(40),
   heroSecondaryButtonTextEn: text(40),
+  /// Ana görsel ve iki dilde alternatif metni (şartname 9.2, 25).
+  heroImageMediaId: optionalMediaId,
+  heroImageAltTr: text(160),
+  heroImageAltEn: text(160),
 });
 
 export type CompanySettingsInput = z.infer<typeof companySettingsSchema>;

@@ -178,12 +178,15 @@ model SiteSettings {
   logoMediaId               String?
   faviconMediaId            String?
   defaultProductImageMediaId String?
+  /// Ana sayfa tanıtım görseli (şartname 9.2).
+  heroImageMediaId          String?
   /// Open Graph paylaşım görseli (şartname 18.8 SEO, 24.1).
   socialShareImageMediaId   String?
 
   logoMedia               MediaAsset? @relation("SiteSettingsLogo", fields: [logoMediaId], references: [id], onDelete: SetNull)
   faviconMedia            MediaAsset? @relation("SiteSettingsFavicon", fields: [faviconMediaId], references: [id], onDelete: SetNull)
   defaultProductImageMedia MediaAsset? @relation("SiteSettingsDefaultProductImage", fields: [defaultProductImageMediaId], references: [id], onDelete: SetNull)
+  heroImageMedia          MediaAsset? @relation("SiteSettingsHeroImage", fields: [heroImageMediaId], references: [id], onDelete: SetNull)
   socialShareImageMedia   MediaAsset? @relation("SiteSettingsSocialShareImage", fields: [socialShareImageMediaId], references: [id], onDelete: SetNull)
 
   translations SiteSettingsTranslation[]
@@ -202,6 +205,8 @@ model SiteSettingsTranslation {
   heroDescription           String  @default("")
   heroPrimaryButtonText     String  @default("")
   heroSecondaryButtonText   String  @default("")
+  /// Ana sayfa tanıtım görselinin alternatif metni (şartname 25).
+  heroImageAlt              String  @default("")
 
   siteSettings SiteSettings @relation(fields: [siteSettingsId], references: [id], onDelete: Cascade)
 
@@ -399,6 +404,10 @@ model MediaAsset {
 
   createdByAdmin AdminUser? @relation(fields: [createdByAdminId], references: [id], onDelete: SetNull)
 
+  heroImageSettings       SiteSettings[] @relation("SiteSettingsHeroImage")
+  homepageFeatureIcons    HomepageFeature[] @relation("HomepageFeatureIcon")
+  storePhotos             StorePhoto[]      @relation("StorePhotoMedia")
+
   productImages            ProductImage[] @relation("ProductImageMedia")
   categoryImages           Category[]     @relation("CategoryImage")
   brandLogos               Brand[]        @relation("BrandLogo")
@@ -492,4 +501,52 @@ model Redirect {
   createdAt       DateTime @default(now())
 
   @@index([isActive])
+}
+
+// ---------------------------------------------------------------------------
+// Ana sayfa içeriği (şartname 9.1, 9.6)
+// "Neden bizi tercih etmelisiniz" maddeleri ve mağaza fotoğrafları yönetim
+// panelinden düzenlenir; kaynak koda hiçbir metin veya dosya yazılmaz.
+// ---------------------------------------------------------------------------
+
+model HomepageFeature {
+  id           String   @id @default(uuid())
+  iconMediaId  String?
+  isActive     Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  iconMedia MediaAsset? @relation("HomepageFeatureIcon", fields: [iconMediaId], references: [id], onDelete: SetNull)
+
+  translations HomepageFeatureTranslation[]
+
+  @@index([isActive, sortOrder])
+}
+
+model HomepageFeatureTranslation {
+  id          String @id @default(uuid())
+  featureId   String
+  locale      Locale
+  title       String
+  description String @default("")
+
+  feature HomepageFeature @relation(fields: [featureId], references: [id], onDelete: Cascade)
+
+  @@unique([featureId, locale])
+}
+
+/// Mağaza, raf, depo veya ekip fotoğrafları (şartname 9.6).
+model StorePhoto {
+  id           String   @id @default(uuid())
+  mediaAssetId String
+  isActive     Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  altTextTr    String   @default("")
+  altTextEn    String   @default("")
+  createdAt    DateTime @default(now())
+
+  mediaAsset MediaAsset @relation("StorePhotoMedia", fields: [mediaAssetId], references: [id], onDelete: Restrict)
+
+  @@index([isActive, sortOrder])
 }

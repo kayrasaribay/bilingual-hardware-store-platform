@@ -19,7 +19,10 @@ import {
   themeSettingsSchema,
   workingHoursSettingsSchema,
 } from "@/server/settings/schemas";
+import { homepageFeaturesSchema, storePhotosSchema } from "@/server/homepage/schemas";
+import { saveHomepageFeatures, saveStorePhotos } from "@/server/homepage/service";
 import { updateSiteSettings, type SiteSettingsUpdate } from "@/server/settings/service";
+import { RuleError } from "@/server/rule-error";
 
 /**
  * Site ayarları sunucu eylemleri.
@@ -308,6 +311,9 @@ export async function saveHeroSettings(_state: FormState, formData: FormData): P
     heroPrimaryButtonTextEn: text(formData, "heroPrimaryButtonTextEn"),
     heroSecondaryButtonTextTr: text(formData, "heroSecondaryButtonTextTr"),
     heroSecondaryButtonTextEn: text(formData, "heroSecondaryButtonTextEn"),
+    heroImageMediaId: text(formData, "heroImageMediaId"),
+    heroImageAltTr: text(formData, "heroImageAltTr"),
+    heroImageAltEn: text(formData, "heroImageAltEn"),
   });
 
   if (!parsed.success) {
@@ -315,19 +321,95 @@ export async function saveHeroSettings(_state: FormState, formData: FormData): P
   }
 
   return save({
+    settings: { heroImageMediaId: parsed.data.heroImageMediaId },
     tr: {
       heroTitle: parsed.data.heroTitleTr,
       heroDescription: parsed.data.heroDescriptionTr,
       heroPrimaryButtonText: parsed.data.heroPrimaryButtonTextTr,
       heroSecondaryButtonText: parsed.data.heroSecondaryButtonTextTr,
+      heroImageAlt: parsed.data.heroImageAltTr,
     },
     en: {
       heroTitle: parsed.data.heroTitleEn,
       heroDescription: parsed.data.heroDescriptionEn,
       heroPrimaryButtonText: parsed.data.heroPrimaryButtonTextEn,
       heroSecondaryButtonText: parsed.data.heroSecondaryButtonTextEn,
+      heroImageAlt: parsed.data.heroImageAltEn,
     },
   });
+}
+
+// --- Ana sayfa içeriği (şartname 9.1, 9.6) -----------------------------------
+
+/** Gizli alanda JSON olarak taşınan listeleri okur. */
+function jsonList(formData: FormData, name: string): unknown[] {
+  const raw = text(formData, name).trim();
+
+  if (raw === "") {
+    return [];
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(raw);
+
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function saveHomepageFeaturesAction(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireAdmin();
+
+  const parsed = homepageFeaturesSchema.safeParse({ features: jsonList(formData, "features") });
+
+  if (!parsed.success) {
+    return invalid(parsed.error.issues);
+  }
+
+  try {
+    await saveHomepageFeatures(parsed.data);
+  } catch (error) {
+    if (error instanceof RuleError) {
+      return { status: "error", message: error.message };
+    }
+
+    throw error;
+  }
+
+  revalidatePath(SETTINGS_PATH);
+
+  return { status: "success", message: "Kaydedildi." };
+}
+
+export async function saveStorePhotosAction(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireAdmin();
+
+  const parsed = storePhotosSchema.safeParse({ photos: jsonList(formData, "photos") });
+
+  if (!parsed.success) {
+    return invalid(parsed.error.issues);
+  }
+
+  try {
+    await saveStorePhotos(parsed.data);
+  } catch (error) {
+    if (error instanceof RuleError) {
+      return { status: "error", message: error.message };
+    }
+
+    throw error;
+  }
+
+  revalidatePath(SETTINGS_PATH);
+
+  return { status: "success", message: "Kaydedildi." };
 }
 
 // --- Görsel yükleme ----------------------------------------------------------

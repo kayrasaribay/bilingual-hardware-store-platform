@@ -28,7 +28,10 @@ export const sortOrderSchema = z
   .min(0, "Sıralama değeri negatif olamaz.")
   .max(9999, "Sıralama değeri en fazla 9999 olabilir.");
 
-/** Seçilmemiş medya alanları boş dizeyle gelir. */
+/**
+ * Seçilmemiş medya alanı: form alanlarından boş dize, JSON listelerinden
+ * `null` olarak gelebilir; ikisi de aynı sonuca çevrilir.
+ */
 export const optionalMediaId = z
-  .union([z.uuid("Geçersiz görsel seçimi."), z.literal("")])
+  .union([z.uuid("Geçersiz görsel seçimi."), z.literal(""), z.null()])
   .transform((value) => (value === "" ? null : value));

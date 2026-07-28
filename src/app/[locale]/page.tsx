@@ -6,6 +6,7 @@ import { SiteShell, whatsappLink } from "@/components/public/site-shell";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocaleCode, otherLocale, toPrismaLocale } from "@/lib/i18n/locales";
 import { brandsPath, catalogPath, categoryPath, contactPath, homePath } from "@/lib/routes";
+import { getPublicHomepageFeatures, getPublicStorePhotos } from "@/server/homepage/service";
 import { getFeaturedProducts, getHomeCategories, getPublicBrands } from "@/server/public/catalog";
 import { getSiteSettingsView } from "@/server/settings/service";
 
@@ -14,9 +15,8 @@ export const dynamic = "force-dynamic";
 /**
  * Ana sayfa (şartname 9).
  *
- * Bölüm sırası şartname 9.1'i izler. "Neden bizi tercih etmelisiniz" ve
- * "mağaza fotoğrafları" bölümleri veri modelinde karşılık gelen alan
- * bulunmadığı için eklenmemiştir; gerekçe IMPLEMENTATION_PLAN'da yazılıdır.
+ * Bölüm sırası şartname 9.1'i izler. Tüm bölümlerin içeriği yönetim
+ * panelinden gelir; içeriği boş olan bölüm sitede hiç gösterilmez.
  */
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -28,12 +28,15 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const dictionary = getDictionary(locale);
   const prismaLocale = toPrismaLocale(locale);
 
-  const [{ settings, tr, en }, categories, featured, brands] = await Promise.all([
-    getSiteSettingsView(),
-    getHomeCategories(prismaLocale),
-    getFeaturedProducts(prismaLocale),
-    getPublicBrands(prismaLocale, true),
-  ]);
+  const [{ settings, tr, en }, categories, featured, brands, highlights, photos] =
+    await Promise.all([
+      getSiteSettingsView(),
+      getHomeCategories(prismaLocale),
+      getFeaturedProducts(prismaLocale),
+      getPublicBrands(prismaLocale, true),
+      getPublicHomepageFeatures(prismaLocale),
+      getPublicStorePhotos(prismaLocale),
+    ]);
 
   const translation = locale === "tr" ? tr : en;
   const whatsappUrl = whatsappLink(settings.whatsappNumber);
@@ -41,33 +44,48 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   return (
     <SiteShell locale={locale} alternatePath={homePath(otherLocale(locale))}>
       {/* Ana tanıtım alanı (şartname 9.2) */}
-      <section className="rounded-card border border-border bg-surface p-6 md:p-10">
-        <h1 className="text-2xl font-semibold md:text-3xl">
-          {translation.heroTitle || settings.companyName}
-        </h1>
-        {translation.heroDescription !== "" ? (
-          <p className="mt-3 max-w-2xl text-foreground-muted">{translation.heroDescription}</p>
-        ) : null}
-
-        <div className="mt-5 flex flex-wrap gap-3">
-          <Link
-            href={catalogPath(locale)}
-            className="rounded bg-accent px-4 py-2 text-sm text-accent-foreground"
-          >
-            {translation.heroPrimaryButtonText || dictionary.actions.browseProducts}
-          </Link>
-
-          {whatsappUrl ? (
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="rounded border border-border px-4 py-2 text-sm"
-            >
-              {translation.heroSecondaryButtonText || dictionary.actions.contactWhatsapp}
-            </a>
+      <section className="grid items-center gap-6 rounded-card border border-border bg-surface p-6 md:p-10 lg:grid-cols-2">
+        <div>
+          <h1 className="text-2xl font-semibold md:text-3xl">
+            {translation.heroTitle || settings.companyName}
+          </h1>
+          {translation.heroDescription !== "" ? (
+            <p className="mt-3 max-w-2xl text-foreground-muted">{translation.heroDescription}</p>
           ) : null}
+
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Link
+              href={catalogPath(locale)}
+              className="rounded bg-accent px-4 py-2 text-sm text-accent-foreground"
+            >
+              {translation.heroPrimaryButtonText || dictionary.actions.browseProducts}
+            </Link>
+
+            {whatsappUrl ? (
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="rounded border border-border px-4 py-2 text-sm"
+              >
+                {translation.heroSecondaryButtonText || dictionary.actions.contactWhatsapp}
+              </a>
+            ) : null}
+          </div>
         </div>
+
+        {/* Görsel yoksa metin tek sütunda kalır; boş kutu gösterilmez.
+            Sabit oran ve boyut, yüklenirken sayfanın kaymasını engeller. */}
+        {settings.heroImageMediaId ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={`/api/media/${settings.heroImageMediaId}`}
+            alt={translation.heroImageAlt}
+            width={1200}
+            height={800}
+            className="aspect-[3/2] w-full rounded-card border border-border object-cover"
+          />
+        ) : null}
       </section>
 
       {/* Kategoriler (şartname 9.3) */}
@@ -159,6 +177,64 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   alt={brand.name}
                   loading="lazy"
                   className="max-h-full max-w-full object-contain"
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {/* Neden bizi tercih etmelisiniz (şartname 9.1) */}
+      {highlights.length > 0 ? (
+        <section className="mt-10">
+          <h2 className="text-xl font-semibold">{dictionary.home.featuresTitle}</h2>
+
+          <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {highlights.map((feature) => (
+              <li
+                key={feature.id}
+                className="flex gap-3 rounded-card border border-border bg-surface p-4"
+              >
+                {feature.iconMediaId ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={`/api/media/${feature.iconMediaId}`}
+                    alt=""
+                    width={40}
+                    height={40}
+                    loading="lazy"
+                    className="size-10 shrink-0 object-contain"
+                  />
+                ) : null}
+
+                <div className="min-w-0">
+                  <h3 className="text-sm font-medium">{feature.title}</h3>
+                  {feature.description !== "" ? (
+                    <p className="mt-1 text-sm text-foreground-muted">{feature.description}</p>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {/* Mağaza fotoğrafları (şartname 9.6) */}
+      {photos.length > 0 ? (
+        <section className="mt-10">
+          <h2 className="text-xl font-semibold">{dictionary.home.galleryTitle}</h2>
+
+          <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {photos.map((photo) => (
+              <li key={photo.id}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`/api/media/${photo.mediaAssetId}`}
+                  alt={photo.alt}
+                  width={600}
+                  height={450}
+                  loading="lazy"
+                  className="aspect-[4/3] w-full rounded-card border border-border object-cover"
                 />
               </li>
             ))}

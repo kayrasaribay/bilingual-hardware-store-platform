@@ -2,9 +2,13 @@
 
 import { saveHeroSettings } from "@/app/admin/(panel)/settings/actions";
 import { TextAreaField, TextField } from "@/components/admin/field";
+import { MediaPicker } from "@/components/admin/media-picker";
 import { FormSection } from "@/components/admin/form-section";
 
 type HeroFormProps = {
+  heroImageMediaId: string | null;
+  heroImageAltTr: string;
+  heroImageAltEn: string;
   heroTitleTr: string;
   heroTitleEn: string;
   heroDescriptionTr: string;
@@ -75,6 +79,28 @@ export function HeroForm(props: HeroFormProps) {
               label="İkincil buton metni (İngilizce)"
               defaultValue={props.heroSecondaryButtonTextEn}
               errors={errors?.heroSecondaryButtonTextEn}
+            />
+          </div>
+          <MediaPicker
+            name="heroImageMediaId"
+            label="Ana görsel"
+            hint="Ana sayfanın tanıtım alanında gösterilir. Görsel seçilmezse yalnızca metin görünür."
+            initialMediaId={props.heroImageMediaId}
+          />
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <TextField
+              name="heroImageAltTr"
+              label="Görsel alternatif metni (Türkçe)"
+              hint="Görme engelli kullanıcılar ve arama motorları için."
+              defaultValue={props.heroImageAltTr}
+              errors={errors?.heroImageAltTr}
+            />
+            <TextField
+              name="heroImageAltEn"
+              label="Görsel alternatif metni (İngilizce)"
+              defaultValue={props.heroImageAltEn}
+              errors={errors?.heroImageAltEn}
             />
           </div>
         </>
