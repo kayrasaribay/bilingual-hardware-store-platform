@@ -19,6 +19,7 @@ import {
   themeSettingsSchema,
   workingHoursSettingsSchema,
 } from "@/server/settings/schemas";
+import { formSettingsSchema } from "@/server/settings/form-schemas";
 import { homepageFeaturesSchema, storePhotosSchema } from "@/server/homepage/schemas";
 import { saveHomepageFeatures, saveStorePhotos } from "@/server/homepage/service";
 import { whatsappSettingsSchema } from "@/server/settings/whatsapp-schemas";
@@ -379,6 +380,32 @@ function jsonList(formData: FormData, name: string): unknown[] {
   } catch {
     return [];
   }
+}
+
+/** Form ve bildirim ayarları (şartname 18.8, 16.3, 16.5). */
+export async function saveFormSettings(_state: FormState, formData: FormData): Promise<FormState> {
+  await requireAdmin();
+
+  const parsed = formSettingsSchema.safeParse({
+    maxUploadMb: text(formData, "maxUploadMb"),
+    maxFileCount: text(formData, "maxFileCount"),
+    allowedFileTypes: formData
+      .getAll("allowedFileTypes")
+      .filter((value): value is string => typeof value === "string"),
+    attachmentsEnabled: checkbox(formData, "attachmentsEnabled"),
+    minimumSubmitSeconds: text(formData, "minimumSubmitSeconds"),
+    maxSubmissionsPerHour: text(formData, "maxSubmissionsPerHour"),
+    duplicateWindowMinutes: text(formData, "duplicateWindowMinutes"),
+    privacyUrl: text(formData, "privacyUrl"),
+    consentTextTr: text(formData, "consentTextTr"),
+    consentTextEn: text(formData, "consentTextEn"),
+  });
+
+  if (!parsed.success) {
+    return invalid(parsed.error.issues);
+  }
+
+  return save({ settings: { formSettings: parsed.data } });
 }
 
 export async function saveHomepageFeaturesAction(

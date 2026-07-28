@@ -79,7 +79,7 @@ export function TextField({
   onChange,
   ...rest
 }: BaseInputProps & {
-  type?: "text" | "email" | "url" | "time" | "color" | "number";
+  type?: "text" | "email" | "url" | "time" | "date" | "color" | "number";
   onChange?: React.ChangeEventHandler<HTMLInputElement>;
 }) {
   return (

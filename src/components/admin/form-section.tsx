@@ -2,6 +2,8 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 
+import { restoreFormValues } from "@/components/form-values";
+
 export type FormState = {
   status: "idle" | "success" | "error";
   message?: string;
@@ -9,32 +11,6 @@ export type FormState = {
 };
 
 export const initialFormState: FormState = { status: "idle" };
-
-/**
- * Sıfırlanan bir alana gönderilen değeri geri yazar.
- * Gizli alanlar ve dosya seçicileri kendi durumlarını koruduğu için atlanır.
- */
-function restoreValue(element: Element, values: FormData): void {
-  const isField =
-    element instanceof HTMLInputElement ||
-    element instanceof HTMLTextAreaElement ||
-    element instanceof HTMLSelectElement;
-
-  if (!isField || element.name === "" || element.type === "hidden" || element.type === "file") {
-    return;
-  }
-
-  if (element instanceof HTMLInputElement && element.type === "checkbox") {
-    element.checked = values.get(element.name) === "on";
-    return;
-  }
-
-  const value = values.get(element.name);
-
-  if (typeof value === "string") {
-    element.value = value;
-  }
-}
 
 type FormSectionProps = {
   title: string;
@@ -67,10 +43,8 @@ export function FormSection({
   const formRef = useRef<HTMLFormElement>(null);
   const submitted = useRef<FormData | null>(null);
 
-  // React, sunucu eylemi bittiğinde formu otomatik olarak sıfırlar. Bu, başarılı
-  // kayıtta istenen davranıştır ama doğrulama hatasında yöneticinin yazdığı
-  // değerlerin silinmesine yol açar. Bu yüzden gönderilen değerler saklanır ve
-  // hata dönerse alanlara geri yazılır (şartname 41.2).
+  // Doğrulama hatasında yöneticinin yazdığı değerler korunur; gerekçesi
+  // `@/components/form-values` dosyasındadır.
   useEffect(() => {
     const form = formRef.current;
     const values = submitted.current;
@@ -79,9 +53,7 @@ export function FormSection({
       return;
     }
 
-    for (const element of Array.from(form.elements)) {
-      restoreValue(element, values);
-    }
+    restoreFormValues(form, values);
   }, [state]);
 
   // Başarılı kayıttan sonra form artık "değişmiş" sayılmaz.

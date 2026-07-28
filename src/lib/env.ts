@@ -14,6 +14,13 @@ const envSchema = z.object({
     .startsWith("postgres", "Bağlantı adresi postgresql:// ile başlamalıdır."),
   /** Görsel depolama sağlayıcısı. Üretimde S3 uyumlu depolama eklenecektir. */
   STORAGE_PROVIDER: z.enum(["local", "s3"]).default("local"),
+  /**
+   * E-posta sağlayıcısı (şartname 31.2).
+   * `none`: bildirim denenmez, talep kaydı yine de saklanır.
+   * `memory`: ileti bellekte tutulur; test ve geliştirme içindir.
+   * `smtp`: gerçek gönderim; bu sürümde adaptörü henüz yazılmamıştır.
+   */
+  EMAIL_PROVIDER: z.enum(["none", "memory", "smtp"]).default("none"),
 });
 
 function readEnv() {

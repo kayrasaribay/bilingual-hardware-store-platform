@@ -1,10 +1,13 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { submitContactInquiryAction } from "@/app/[locale]/inquiry-actions";
 import { Breadcrumb } from "@/components/public/breadcrumb";
+import { InquirySection } from "@/components/public/inquiry-section";
 import { SiteShell, whatsappLink } from "@/components/public/site-shell";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocaleCode, otherLocale } from "@/lib/i18n/locales";
-import { contactPath, homePath } from "@/lib/routes";
+import { bulkPurchasePath, contactPath, homePath } from "@/lib/routes";
 import { parseOpeningHours, WEEK_DAYS } from "@/server/settings/opening-hours";
 import { getSiteSettingsView } from "@/server/settings/service";
 
@@ -18,8 +21,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 /**
  * İletişim sayfası (şartname 15).
- * Genel iletişim formu Aşama 9'da eklenecektir; bu aşamada iletişim bilgileri,
- * çalışma saatleri ve harita gösterilir.
+ * İletişim bilgileri, çalışma saatleri, harita ve genel iletişim formu
+ * (şartname 15.1, 16.2) bir arada gösterilir.
  */
 export default async function ContactPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -179,6 +182,30 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
           ) : null}
         </section>
       </div>
+
+      {/* Genel iletişim formu (şartname 15.1, 16.2). */}
+      <section aria-labelledby="iletisim-formu" className="mt-10">
+        <h2 id="iletisim-formu" className="text-lg font-semibold">
+          {dictionary.forms.contactTitle}
+        </h2>
+        <p className="mt-1 text-sm text-foreground-muted">{dictionary.forms.contactIntro}</p>
+
+        <div className="mt-4 max-w-3xl">
+          <InquirySection
+            kind="contact"
+            locale={locale}
+            dictionary={dictionary}
+            action={submitContactInquiryAction.bind(null, locale)}
+          />
+        </div>
+
+        <p className="mt-6 text-sm text-foreground-muted">
+          {dictionary.forms.bulkLinkText}{" "}
+          <Link href={bulkPurchasePath(locale)} className="underline">
+            {dictionary.forms.bulkLinkAction}
+          </Link>
+        </p>
+      </section>
     </SiteShell>
   );
 }

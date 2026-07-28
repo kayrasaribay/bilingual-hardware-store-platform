@@ -9,10 +9,12 @@ import { WorkingHoursForm } from "@/components/admin/settings/working-hours-form
 import { HomepageFeaturesForm } from "@/components/admin/settings/homepage-features-form";
 import { StorePhotosForm } from "@/components/admin/settings/store-photos-form";
 import { WhatsappForm } from "@/components/admin/settings/whatsapp-form";
+import { FormNotificationForm } from "@/components/admin/settings/form-notification-form";
 import { env } from "@/lib/env";
 import { productPath } from "@/lib/routes";
 import { requireAdmin } from "@/server/auth/session";
 import { listHomepageFeatures, listStorePhotos } from "@/server/homepage/service";
+import { parseFormSettings } from "@/server/settings/form-schemas";
 import { parseWhatsappSettings } from "@/server/settings/whatsapp-schemas";
 import { siteVerificationCodesSchema } from "@/server/settings/schemas";
 import { getSiteSettingsView } from "@/server/settings/service";
@@ -34,6 +36,7 @@ export default async function SettingsPage() {
   ]);
 
   const whatsapp = parseWhatsappSettings(settings.whatsappSettings);
+  const formSettings = parseFormSettings(settings.formSettings);
   const verification = siteVerificationCodesSchema.safeParse(settings.siteVerificationCodes);
   const codes = verification.success
     ? verification.data
@@ -118,6 +121,8 @@ export default async function SettingsPage() {
       <HomepageFeaturesForm features={features} />
 
       <StorePhotosForm photos={photos} />
+
+      <FormNotificationForm settings={formSettings} />
 
       <WhatsappForm
         productMessageTemplateTr={whatsapp.productMessageTemplateTr}

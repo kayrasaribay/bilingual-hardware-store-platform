@@ -76,6 +76,19 @@ enum ContactMethod {
   EMAIL
 }
 
+/// Yeni talep bildiriminin durumu (şartname 16.4, 31.3).
+/// Kayıt e-postadan bağımsızdır; hata buraya yazılır ve panelde gösterilir.
+enum InquiryNotificationStatus {
+  /// Henüz denenmedi.
+  PENDING
+  /// Gönderildi.
+  SENT
+  /// Denendi, başarısız oldu; tekrar denenebilir.
+  FAILED
+  /// Sağlayıcı kapalı veya alıcı tanımsız olduğu için denenmedi.
+  SKIPPED
+}
+
 // ---------------------------------------------------------------------------
 // Yönetici hesapları (şartname 28.1)
 // ---------------------------------------------------------------------------
@@ -93,6 +106,7 @@ model AdminUser {
 
   uploadedMedia        MediaAsset[]
   inquiryStatusChanges InquiryStatusHistory[]
+  inquiryNotes         InquiryInternalNote[]
   sessions             AdminSession[]
 }
 
@@ -446,12 +460,20 @@ model Inquiry {
   updatedAt              DateTime            @updatedAt
   archivedAt             DateTime?
 
+  /// Bildirim denemesinin sonucu (şartname 16.4, 31.3). Gönderim başarısız
+  /// olsa bile talep kaydı korunur; hata burada saklanır ve panelde görünür.
+  notificationStatus      InquiryNotificationStatus @default(PENDING)
+  notificationError       String?
+  notificationAttemptedAt DateTime?
+
   attachments   InquiryAttachment[]
   statusHistory InquiryStatusHistory[]
+  internalNotes InquiryInternalNote[]
 
   @@index([status, createdAt])
   @@index([type])
   @@index([createdAt])
+  @@index([archivedAt])
 }
 
 /// Talep ekleri herkese açık medya kütüphanesinden ayrı, özel alanda saklanır
@@ -484,6 +506,36 @@ model InquiryStatusHistory {
   changedByAdmin AdminUser? @relation(fields: [changedByAdminId], references: [id], onDelete: SetNull)
 
   @@index([inquiryId, createdAt])
+}
+
+/// Yetkili iç notu (şartname 28.16, 17.2). Yalnızca panelde görünür.
+model InquiryInternalNote {
+  id               String   @id @default(uuid())
+  inquiryId        String
+  body             String
+  createdByAdminId String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  inquiry        Inquiry    @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  createdByAdmin AdminUser? @relation(fields: [createdByAdminId], references: [id], onDelete: SetNull)
+
+  @@index([inquiryId, createdAt])
+}
+
+/// Form gönderim denemeleri (şartname 16.5, 27.6).
+/// Oran sınırlama ve tekrar gönderim tespiti için tutulur; talebin içeriği
+/// burada saklanmaz, yalnızca özeti bulunur.
+model InquirySubmissionAttempt {
+  id          String   @id @default(uuid())
+  ipAddress   String?
+  /// Ad, e-posta ve mesajdan üretilen SHA-256 özeti.
+  contentHash String
+  createdAt   DateTime @default(now())
+
+  @@index([ipAddress, createdAt])
+  @@index([contentHash, createdAt])
+  @@index([createdAt])
 }
 
 // ---------------------------------------------------------------------------

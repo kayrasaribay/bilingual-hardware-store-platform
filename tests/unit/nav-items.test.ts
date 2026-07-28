@@ -18,8 +18,13 @@ describe("yönetim menüsü", () => {
       "/admin/products",
       "/admin/categories",
       "/admin/brands",
+      "/admin/requests",
       "/admin/settings",
     ]);
+  });
+
+  it("talep detay sayfasında talepler maddesi etkin kalır", () => {
+    expect(findActiveHref("/admin/requests/abc")).toBe("/admin/requests");
   });
 
   it("gösterge panelinde kendi maddesini etkin gösterir", () => {

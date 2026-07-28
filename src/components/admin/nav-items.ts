@@ -16,7 +16,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Ürünler", href: "/admin/products", available: true },
   { label: "Kategoriler", href: "/admin/categories", available: true },
   { label: "Markalar", href: "/admin/brands", available: true },
-  { label: "Talepler", href: "/admin/requests", available: false },
+  { label: "Talepler", href: "/admin/requests", available: true },
   { label: "İçe Aktarma", href: "/admin/import", available: false },
   { label: "Dışa Aktarma", href: "/admin/export", available: false },
   { label: "Medya", href: "/admin/media", available: false },

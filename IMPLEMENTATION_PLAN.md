@@ -17,12 +17,12 @@ en düşük bakım maliyetli ve bağımlılığı az olan seçenek tercih edilmi
 | Veritabanı      | PostgreSQL                                                   | Şartname 34.1                                                                                                              |
 | ORM             | Prisma                                                       | Şartname 34.1                                                                                                              |
 | Doğrulama       | Zod (istemci + sunucu ortak şema)                            | Şartname 30, 34.1                                                                                                          |
-| Form            | React Hook Form                                              | Şartname 34.1                                                                                                              |
+| Form            | Sunucu eylemleri + Zod; ek form paketi kullanılmadı          | Şartname 34.1 öneriydi; alanlar sunucuda doğrulandığı için ek paket gerekmedi                                              |
 | Oturum          | Veritabanı destekli oturum + HttpOnly çerez                  | Ek paket gerektirmez; şartname 27.2'deki "parola değişiminde diğer oturumları sonlandırma" gereksinimini doğrudan karşılar |
 | Parola          | Argon2id                                                     | Şartname 34.1                                                                                                              |
 | Çok dil         | Hafif özel sözlük (JSON) + `[locale]` segmenti               | Şartname 20; harici i18n paketine bağımlılık gereksiz                                                                      |
 | Görsel depolama | Adaptör arayüzü: geliştirmede yerel disk, üretimde S3 uyumlu | Şartname 23.1, 34.2                                                                                                        |
-| E-posta         | Adaptör arayüzü: SMTP (nodemailer)                           | Şartname 31.2                                                                                                              |
+| E-posta         | Adaptör arayüzü; sağlayıcı yapılandırılabilir (Aşama 9)      | Şartname 31.2                                                                                                              |
 | Test            | Vitest (birim/entegrasyon) + Playwright (E2E)                | Şartname 39                                                                                                                |
 
 Notlar:
@@ -429,7 +429,117 @@ mesajı taşımaz; ürüne özel bağlam yalnızca ürün sayfasındadır.
 - **Bağımlılık:** Aşama 8
 - **Tamamlanma kriterleri:** Geçerli form kaydediliyor, panelde "Yeni" olarak
   görünüyor, e-posta hatası kaydı bozmuyor.
-- **Durum:** Bekliyor
+- **Durum:** Tamamlandı
+
+### Aşama 9 — kabul kriterleri ve karşılanma durumu
+
+| Kriter (şartname)                        | Durum                                                                       |
+| ---------------------------------------- | --------------------------------------------------------------------------- |
+| Toplu alım formu alanları (16.1)         | Tamamı var; miktar isteğe bağlı, talep türü ve dönüş yöntemi enum'dan       |
+| Genel iletişim formu alanları (16.2)     | Tamamı var; iletişim sayfasına gömülü                                       |
+| Dosya yükleme güvenliği (16.3, 27.5)     | Uzantı + MIME birlikte, boyut, sayı, güvenli ad, yetkili indirme            |
+| Başarı mesajı ve takip numarası (16.4)   | Başarı yalnızca kayıt yazıldıktan sonra; `TLP-` + 10 haneli rastgele değer  |
+| E-posta hatası kaydı bozmaz (16.4, 31.3) | Bildirim sonucu talebe yazılır; hata panelde uyarı olarak görünür           |
+| Spam koruması (16.5)                     | Honeypot, en kısa doldurma süresi, IP oran sınırı, tekrar gönderim engeli   |
+| CAPTCHA kapatılabilir (16.5)             | `CAPTCHA_PROVIDER=none`; sağlayıcı bağımlılığı eklenmedi                    |
+| Talep durumları (17.1)                   | `NEW`, `IN_PROGRESS`, `COMPLETED`, `IRRELEVANT`                             |
+| Talep detay ekranı (17.2)                | Şartnamedeki 12 başlığın tamamı                                             |
+| Durum geçmişi (17.3)                     | Önceki/yeni durum, yönetici, zaman ve isteğe bağlı not                      |
+| Filtreler (17.4)                         | Tür, durum, tarih aralığı, ad/firma, telefon, e-posta — hepsi veritabanında |
+| Toplu işlemler (17.5)                    | Çoklu durum değişikliği, CSV dışa aktarma, silme yerine arşivleme           |
+| Yetkilendirme (27.3)                     | Her servis çağrısı `requireAdmin()` ile ayrıca doğrulanır                   |
+| E-posta başlığı enjeksiyonu (27.6)       | Konu tek satıra indirgenir, alıcılar biçim denetiminden geçer               |
+| XSS (27.4)                               | Kullanıcı girdisi metin olarak render edilir; e-posta HTML'inde kaçırılır   |
+| Form ve bildirim ayarları (18.8)         | Dosya sınırları, izinli türler ve spam değerleri panelden yönetilir         |
+| Doğrulama kuralları (30.1, 30.4)         | Uzunluklar, boşluk temizleme, telefon/e-posta biçimi, onay kutusu           |
+
+### Aşama 9 — teslim edilenler
+
+- **Veri modeli:** `InquiryInternalNote` (şartname 28.16), `InquirySubmissionAttempt`
+  (oran sınırlama ve tekrar gönderim kaydı) ve `Inquiry` üzerinde bildirim durumu
+  alanları. Migration `20260728143904_add_inquiry_notes_notifications_and_spam_log`
+  yalnızca yeni tablo, yeni indeks ve varsayılanlı/nullable sütun ekler; veri kaybı
+  yoktur. `Inquiry`, `InquiryAttachment` ve `InquiryStatusHistory` ilk migration'da
+  zaten tanımlıydı.
+- **`src/server/inquiries/`:** `schemas.ts` (TR/EN Zod şemaları), `spam.ts`,
+  `attachments.ts`, `notifications.ts`, `service.ts` (gönderim akışı ve panel
+  işlemleri), `constants.ts`, `filters.ts`.
+- **`src/server/email/`:** sağlayıcıdan bağımsız adaptör arayüzü ve hata
+  fırlatmayan `sendEmail`.
+- **Halka açık:** `/tr/iletisim` – `/en/contact` sayfasındaki genel iletişim formu ve
+  yeni `/tr/toplu-alim` – `/en/bulk-purchase` sayfası. Ortak `InquiryForm` bileşeni
+  hata özeti, alan bazlı hata, değer koruma, çift gönderim engeli ve dosya ön
+  kontrolü sağlar.
+- **Panel:** `/admin/requests` listesi (filtre, sıralama, sayfalama, toplu durum,
+  CSV) ve `/admin/requests/[id]` detayı (durum değiştirme, geçmiş, iç not,
+  arşivleme, güvenli ek indirme). Ek dosyalar `/api/admin/inquiry-attachments/[id]`
+  üzerinden yalnızca yetkiliye sunulur.
+- **Ayarlar:** "Form ve Bildirim" bölümü (şartname 18.8). Değerler mevcut
+  `SiteSettings.formSettings` JSON alanında saklandığı için yeni sütun gerekmedi.
+
+### Aşama 9 — kararlar ve gerekçeler
+
+- **Ayrı model yerine tek `Inquiry` modeli:** Şartname 28.13 tek model tanımlar;
+  iki form aynı tabloya farklı `type` değeriyle yazılır.
+- **Genel iletişim formunda tür seçici yoktur.** Şartname 16.2'nin alan listesinde
+  böyle bir alan bulunmadığı için eklenmedi; bu form `GENERAL_CONTACT` üretir.
+  `BUSINESS_OPPORTUNITY` ve `TECHNICAL_SUPPORT` değerleri modelde ve panel
+  filtresinde durur ancak halka açık formlardan üretilmez.
+- **Durum geçiş şeması:** Şartname 17.1 durumları sayar, aralarında kısıt tanımlamaz.
+  Bu yüzden her durumdan diğerine geçilebilir; yalnızca aynı duruma geçiş ve
+  arşivlenmiş talebin durum değişikliği reddedilir.
+- **Silme yoktur.** Şartname 17.5 "silme yerine arşivleme" dediği için talepler
+  yalnızca arşivlenir ve arşivden çıkarılır.
+- **E-posta sağlayıcısı:** `EMAIL_PROVIDER` varsayılanı `none`. Bu durumda bildirim
+  denenmez ve talep "Bildirim yapılandırılmamış" olarak işaretlenir. `memory`
+  adaptörü test ve geliştirme içindir. SMTP adaptörü henüz yazılmadığı için
+  seçilirse bildirim "gönderilemedi" olarak kaydedilir — sahte başarı üretilmez ve
+  talep kaydı her durumda korunur.
+- **Zaman damgası alanı `defaultValue` ile verilir.** React sunucu eyleminden sonra
+  formu sıfırladığı için `value` kullanılsaydı doğrulama hatasından sonraki gönderim
+  zaman damgasını kaybedebilirdi.
+- **Dosya sayısı sınırı (varsayılan 5)** şartnamede yer almaz; sınırsız yükleme
+  kaynak tüketimine açık olduğu için yapılandırılabilir bir varsayılan eklendi.
+
+### Aşama 9 — 21st.dev kullanımı
+
+MCP bağlantısı doğrulandı ve beş arama yapıldı: contact form, business inquiry form,
+inquiry admin table, file upload, form error summary. Sonuçların tamamı shadcn/ui,
+Radix, TanStack Table veya framer-motion gerektirdiği için kurulmadı; bunun yerine
+desenler projenin mevcut bileşenlerine uyarlandı:
+
+- "File Dropzone" → seçilen dosya listesi ve istemci tarafı tür/boyut ön kontrolü
+- "Table with Filters" → arama + durum filtresi çubuğu (mevcut `Field` bileşenleriyle)
+- "Field (with error)" → alanla ilişkili hata metni; mevcut `Field` deseni korundu
+
+### Aşama 9 — test sonuçları
+
+- Birim ve entegrasyon: **391 test geçiyor** (Aşama 8 sonunda 271; 120 yeni test).
+  Yeni dosyalar: `tests/unit/inquiry-schemas.test.ts`,
+  `tests/unit/inquiry-protection.test.ts`,
+  `tests/integration/inquiry-submission.test.ts`,
+  `tests/integration/inquiry-admin.test.ts`.
+- Tarayıcı: 66 kontrolün tamamı geçti — TR/EN iletişim ve toplu alım formları,
+  geçerli/hatalı gönderim, değer koruma, hata odağı, çift gönderim, tekrar gönderim
+  engeli, dosya yükleme ve reddi, panel liste/detay, durum değiştirme, geçersiz
+  geçiş, iç not, arşivleme, toplu işlem, CSV, yetkisiz erişim, 375px mobil görünüm
+  ve 0px yatay taşma.
+- Gerileme: Aşama 8 WhatsApp mesajı, Aşama 7 katalog ve ana sayfa, Aşama 6 ürün
+  listesi ve Aşama 4 ayar formu tarayıcıda doğrulandı.
+- Bulunan ve düzeltilen hata: `formSettings` şeması kendi çıktısını (`privacyUrl:
+null`) okuyamadığı için panelden kaydedilen form ayarları sessizce varsayılana
+  düşüyordu. Şema düzeltildi ve gidiş-dönüş için test eklendi.
+
+### Aşama 9 — bilinen durum
+
+- `npm audit`: 3 yüksek önemde uyarı (`postcss` ve `sharp`, `next` üzerinden;
+  `brace-expansion`/`minimatch`, `eslint` üzerinden). Tamamı devralınan geçişli
+  bağımlılıklardır ve Aşama 9'da yeni paket eklenmemiştir. `npm audit fix --force`
+  Next.js'i 9.3.3'e düşüreceği için uygulanmadı; Aşama 11'de sürüm yükseltmeleriyle
+  ele alınacaktır.
+- SMTP adaptörü Aşama 12'de (yayınlama hazırlığı) yazılacaktır.
+- Audit log (şartname 27.7 "talep durumu değişikliği") Aşama 11 kapsamındadır;
+  durum değişiklikleri şu anda `InquiryStatusHistory` üzerinde izlenebilir.
 
 ## Aşama 10 — İçe ve dışa aktarma
 

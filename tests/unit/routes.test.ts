@@ -5,6 +5,7 @@ import { DEFAULT_LOCALE, isLocaleCode, otherLocale, toPrismaLocale } from "@/lib
 import {
   aboutPath,
   brandsPath,
+  bulkPurchasePath,
   catalogPath,
   categoryPath,
   contactPath,
@@ -44,6 +45,7 @@ describe("halka açık adresler", () => {
     expect(brandsPath("tr")).toBe("/tr/markalar");
     expect(aboutPath("tr")).toBe("/tr/hakkimizda");
     expect(contactPath("tr")).toBe("/tr/iletisim");
+    expect(bulkPurchasePath("tr")).toBe("/tr/toplu-alim");
   });
 
   it("İngilizce segmentleri üretir", () => {
@@ -52,6 +54,7 @@ describe("halka açık adresler", () => {
     expect(brandsPath("en")).toBe("/en/brands");
     expect(aboutPath("en")).toBe("/en/about");
     expect(contactPath("en")).toBe("/en/contact");
+    expect(bulkPurchasePath("en")).toBe("/en/bulk-purchase");
   });
 
   it("şartname 7.2'deki kategori ve ürün adreslerini üretir", () => {
@@ -91,6 +94,9 @@ describe("çeviri sözlükleri", () => {
     expect(en.nav.products).toBe("Products");
     expect(en.stock.IN_STOCK).toBe("In Stock");
     expect(en.actions.viewDetails).toBe("View Details");
+    expect(en.forms.submit).toBe("Send");
+    expect(en.forms.consent).toBe("I have read and accept the privacy notice.");
+    expect(en.requestType.BULK_OFFER).toBe("Bulk purchase quote");
   });
 
   it("stok ve birim etiketleri şartnamedeki değerleri karşılar", () => {

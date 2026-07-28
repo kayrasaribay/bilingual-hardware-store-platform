@@ -11,12 +11,30 @@ import { type LocaleCode } from "./i18n/locales";
  * eşleştirilir.
  */
 export const PUBLIC_SEGMENTS = {
-  tr: { catalog: "urunler", brands: "markalar", about: "hakkimizda", contact: "iletisim" },
-  en: { catalog: "products", brands: "brands", about: "about", contact: "contact" },
+  tr: {
+    catalog: "urunler",
+    brands: "markalar",
+    about: "hakkimizda",
+    contact: "iletisim",
+    "bulk-purchase": "toplu-alim",
+  },
+  en: {
+    catalog: "products",
+    brands: "brands",
+    about: "about",
+    contact: "contact",
+    "bulk-purchase": "bulk-purchase",
+  },
 } as const;
 
 /** Uygulama içindeki klasör adları. */
-export const INTERNAL_SEGMENTS = ["catalog", "brands", "about", "contact"] as const;
+export const INTERNAL_SEGMENTS = [
+  "catalog",
+  "brands",
+  "about",
+  "contact",
+  "bulk-purchase",
+] as const;
 
 export type InternalSegment = (typeof INTERNAL_SEGMENTS)[number];
 
@@ -60,4 +78,9 @@ export function aboutPath(locale: Locale | LocaleCode): string {
 
 export function contactPath(locale: Locale | LocaleCode): string {
   return sectionPath(locale, "contact");
+}
+
+/** Toplu alım formu sayfası (şartname 7.2, 16.1). */
+export function bulkPurchasePath(locale: Locale | LocaleCode): string {
+  return sectionPath(locale, "bulk-purchase");
 }

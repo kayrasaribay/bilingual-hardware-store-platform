@@ -27,8 +27,10 @@ const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) })
 /** Var olan örnek kayıtları temizler, böylece seed tekrar çalıştırılabilir. */
 async function clearExistingData() {
   await prisma.inquiryStatusHistory.deleteMany();
+  await prisma.inquiryInternalNote.deleteMany();
   await prisma.inquiryAttachment.deleteMany();
   await prisma.inquiry.deleteMany();
+  await prisma.inquirySubmissionAttempt.deleteMany();
   await prisma.productSpecification.deleteMany();
   await prisma.productImage.deleteMany();
   await prisma.productTranslation.deleteMany();

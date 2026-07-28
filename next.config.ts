@@ -15,6 +15,7 @@ const SEGMENT_REWRITES: { locale: string; from: string; to: string }[] = [
   { locale: "tr", from: "markalar", to: "brands" },
   { locale: "tr", from: "hakkimizda", to: "about" },
   { locale: "tr", from: "iletisim", to: "contact" },
+  { locale: "tr", from: "toplu-alim", to: "bulk-purchase" },
   { locale: "en", from: "products", to: "catalog" },
 ];
 

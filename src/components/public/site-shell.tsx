@@ -4,6 +4,7 @@ import { toPrismaLocale, type LocaleCode } from "@/lib/i18n/locales";
 import {
   aboutPath,
   brandsPath,
+  bulkPurchasePath,
   catalogPath,
   categoryPath,
   contactPath,
@@ -61,6 +62,13 @@ export async function SiteShell({ locale, alternatePath, children }: SiteShellPr
     { label: dictionary.nav.contact, href: contactPath(locale) },
   ];
 
+  // Toplu alım sayfası şartname 8.1'deki üst bilgi listesinde yoktur; alt
+  // bilgideki hızlı bağlantılara eklenir (şartname 8.2).
+  const quickLinks = [
+    ...navLinks,
+    { label: dictionary.forms.bulkTitle, href: bulkPurchasePath(locale) },
+  ];
+
   const socialLinks = social.success
     ? [
         { label: "Instagram", url: social.data.instagram },
@@ -105,7 +113,7 @@ export async function SiteShell({ locale, alternatePath, children }: SiteShellPr
         whatsappNumber={settings.whatsappNumber}
         email={settings.email}
         openingHours={parseOpeningHours(settings.openingHours)}
-        quickLinks={navLinks}
+        quickLinks={quickLinks}
         categoryLinks={categories.slice(0, 6).map((category) => ({
           label: category.name,
           href: categoryPath(locale, category.slug),
