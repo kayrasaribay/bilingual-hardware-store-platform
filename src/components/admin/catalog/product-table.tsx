@@ -99,6 +99,31 @@ export function ProductTable({ items }: ProductTableProps) {
         ) : null}
       </form>
 
+      {/* Seçili ürünlerin dışa aktarımı (şartname 22, 41.4). İndirme kaydı
+          değiştirmediği için toplu işlem formunun dışında tutulur. */}
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        <span className="text-foreground-muted">Seçili {selected.length} ürünü dışa aktar:</span>
+
+        {selected.length === 0 ? (
+          <span className="text-foreground-muted">Önce ürün seçin.</span>
+        ) : (
+          <>
+            <a
+              href={`/api/admin/products/export?bicim=xlsx&secili=${selected.join(",")}`}
+              className="rounded border border-border px-3 py-1.5"
+            >
+              XLSX indir
+            </a>
+            <a
+              href={`/api/admin/products/export?bicim=csv&secili=${selected.join(",")}`}
+              className="rounded border border-border px-3 py-1.5"
+            >
+              CSV indir
+            </a>
+          </>
+        )}
+      </div>
+
       <div className="overflow-x-auto rounded-card border border-border bg-surface">
         <table className="w-full min-w-240 text-left">
           <thead className="bg-surface-muted text-sm">

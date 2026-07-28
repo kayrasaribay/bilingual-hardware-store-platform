@@ -19,6 +19,8 @@ describe("yönetim menüsü", () => {
       "/admin/categories",
       "/admin/brands",
       "/admin/requests",
+      "/admin/import",
+      "/admin/export",
       "/admin/settings",
     ]);
   });
@@ -39,8 +41,12 @@ describe("yönetim menüsü", () => {
     expect(findActiveHref("/admin/settings/detay")).toBe("/admin/settings");
   });
 
+  it("içe aktarma detayında üst madde etkin kalır", () => {
+    expect(findActiveHref("/admin/import/abc")).toBe("/admin/import");
+  });
+
   it("hazır olmayan bölümde hiçbir madde etkin olmaz", () => {
-    expect(findActiveHref("/admin/import")).toBeNull();
+    expect(findActiveHref("/admin/media")).toBeNull();
   });
 
   it("kategori alt sayfalarında kategoriler maddesini etkin sayar", () => {

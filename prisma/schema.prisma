@@ -76,6 +76,46 @@ enum ContactMethod {
   EMAIL
 }
 
+/// İçe aktarma işinin durumu (şartname 21.6, 21.10).
+enum ImportJobStatus {
+  /// Dosya okundu ve doğrulandı; kullanıcı onayı bekleniyor.
+  /// Bu aşamada hiçbir ürün kaydı yazılmamıştır.
+  VALIDATED
+  /// Onaylandı ve uygulandı.
+  APPLIED
+  /// Kullanıcı önizlemeden vazgeçti.
+  CANCELLED
+  /// Dosya okunamadı veya zorunlu sütunlar eksikti.
+  FAILED
+}
+
+/// Satır sonucu. Onay öncesinde planlanan işlemi, onay sonrasında gerçekleşen
+/// işlemi belirtir (şartname 21.6, 21.10).
+enum ImportRowStatus {
+  /// Önizleme: oluşturulacak.
+  CREATE
+  /// Önizleme: güncellenecek.
+  UPDATE
+  /// Atlanacak veya atlandı.
+  SKIP
+  /// Hatalı; içe aktarılmaz.
+  ERROR
+  /// Uygulandı: oluşturuldu.
+  CREATED
+  /// Uygulandı: güncellendi.
+  UPDATED
+}
+
+/// Tekrar kayıt davranışı (şartname 21.9).
+enum ImportDuplicateMode {
+  /// Mevcut kaydı güncelle, yeni olanları oluştur.
+  UPDATE_EXISTING
+  /// Tekrar kaydı atla, yeni olanları oluştur.
+  SKIP_DUPLICATES
+  /// Sadece yeni ürünleri ekle; tekrar kayıt hata sayılır.
+  CREATE_ONLY
+}
+
 /// Yeni talep bildiriminin durumu (şartname 16.4, 31.3).
 /// Kayıt e-postadan bağımsızdır; hata buraya yazılır ve panelde gösterilir.
 enum InquiryNotificationStatus {
@@ -107,6 +147,7 @@ model AdminUser {
   uploadedMedia        MediaAsset[]
   inquiryStatusChanges InquiryStatusHistory[]
   inquiryNotes         InquiryInternalNote[]
+  importJobs           ImportJob[]
   sessions             AdminSession[]
 }
 
@@ -536,6 +577,59 @@ model InquirySubmissionAttempt {
   @@index([ipAddress, createdAt])
   @@index([contentHash, createdAt])
   @@index([createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// İçe aktarma (şartname 28.17, 28.18)
+// Her yükleme bir iş kaydı üretir. Doğrulama ve uygulama iki ayrı adımdır;
+// onaysız hiçbir ürün yazılmaz (şartname 21.6, 21.10).
+// ---------------------------------------------------------------------------
+
+model ImportJob {
+  id               String              @id @default(uuid())
+  status           ImportJobStatus     @default(VALIDATED)
+  originalFilename String
+  /// Tekrar kayıt davranışı (şartname 21.9).
+  mode             ImportDuplicateMode
+  /// Eksik kategori/marka oluşturma gibi seçenekler (şartname 21.8).
+  options          Json                @default("{}")
+  totalRows        Int                 @default(0)
+  successRows      Int                 @default(0)
+  failedRows       Int                 @default(0)
+  warningRows      Int                 @default(0)
+  startedByAdminId String?
+  startedAt        DateTime            @default(now())
+  completedAt      DateTime?
+  /// Depolanan sonuç dosyası. Rapor satır kayıtlarından anlık üretildiği için
+  /// şu anda kullanılmaz; şartname 28.17'deki alan korunmuştur.
+  resultFileKey    String?
+
+  startedByAdmin AdminUser? @relation(fields: [startedByAdminId], references: [id], onDelete: SetNull)
+
+  rows ImportRowResult[]
+
+  @@index([startedAt])
+  @@index([status])
+}
+
+model ImportRowResult {
+  id          String          @id @default(uuid())
+  importJobId String
+  /// Dosyadaki satır numarası (başlık satırı 1'dir).
+  rowNumber   Int
+  status      ImportRowStatus
+  /// Hata değil ama dikkat edilmesi gereken durum (şartname 21.6).
+  isWarning   Boolean         @default(false)
+  externalId  String?
+  sku         String?
+  message     String?
+  /// Satırın ham hâli; onay adımında aynı doğrulamadan tekrar geçirilir.
+  rawData     Json
+
+  job ImportJob @relation(fields: [importJobId], references: [id], onDelete: Cascade)
+
+  @@index([importJobId, rowNumber])
+  @@index([importJobId, status])
 }
 
 // ---------------------------------------------------------------------------

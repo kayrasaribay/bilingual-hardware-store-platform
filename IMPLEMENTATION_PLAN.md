@@ -24,6 +24,7 @@ en düşük bakım maliyetli ve bağımlılığı az olan seçenek tercih edilmi
 | Görsel depolama | Adaptör arayüzü: geliştirmede yerel disk, üretimde S3 uyumlu | Şartname 23.1, 34.2                                                                                                        |
 | E-posta         | Adaptör arayüzü; sağlayıcı yapılandırılabilir (Aşama 9)      | Şartname 31.2                                                                                                              |
 | Test            | Vitest (birim/entegrasyon) + Playwright (E2E)                | Şartname 39                                                                                                                |
+| XLSX            | `read-excel-file` + `write-excel-file` (Aşama 10)            | Şartname 21.2 `.xlsx` ister; iki odaklı paket, toplam 8 bağımlılık. CSV için harici paket kullanılmadı                     |
 
 Notlar:
 
@@ -556,7 +557,90 @@ null`) okuyamadığı için panelden kaydedilen form ayarları sessizce varsayı
 - **Bağımlılık:** Aşama 6 (veri), Aşama 4 (panel)
 - **Tamamlanma kriterleri:** Hatalı satırlar önizlemede açıklanıyor;
   onaysız hiçbir kayıt veritabanına yazılmıyor.
-- **Durum:** Bekliyor
+- **Durum:** Tamamlandı (ZIP ile görsel eşleştirme hariç — P1, aşağıya bakınız)
+
+### Aşama 10 — kabul kriterleri ve karşılanma durumu
+
+| Kriter (şartname)                        | Durum                                                                        |
+| ---------------------------------------- | ---------------------------------------------------------------------------- |
+| Şablon indirme (21.3, 40.5)              | XLSX (ürünler + teknik özellik + açıklama sayfaları) ve CSV                  |
+| Desteklenen dosyalar (21.2)              | `.xlsx` ve `.csv`; `.xls` açık bir uyarıyla reddedilir                       |
+| Önerilen sütunlar (21.4)                 | 23 sütunun tamamı; Türkçe başlıklar takma ad olarak tanınır                  |
+| Teknik özellik biçimi (21.5)             | Satır içi `Etiket=Değer` ve ikinci sayfa; ikinci sayfa önceliklidir          |
+| İçe aktarma adımları (21.6)              | 10 adımın tamamı: okuma, eşleştirme, doğrulama, rapor, önizleme, onay, sonuç |
+| Hata türleri (21.7)                      | Görsel dosyası dışındaki 11 türün tamamı satır bazında açıklanır             |
+| Kategori/marka oluşturma seçeneği (21.8) | Yükleme formunda iki ayrı seçenek; kapalıyken eşleşmeyen değer hata sayılır  |
+| Tekrar kayıt tespiti (21.9)              | Öncelik: `external_id` → `sku` → normalize ad + marka + kategori             |
+| Tekrar kayıt davranışı (21.9, 40.5)      | Güncelle / atla / yalnızca yeni ekle — kullanıcı seçer                       |
+| İşlem güvenliği (21.10)                  | İş kaydı, satır bazında atomik yazma, kısmi başarıda ayrı raporlama          |
+| Onaysız yazma olmaz (tamamlanma kriteri) | Doğrulama adımı hiçbir ürün, kategori veya marka yazmaz; testle kanıtlanır   |
+| Sonuç raporu indirme (21.6, 40.5)        | Başarılı ve hatalı satırlar tek CSV raporunda                                |
+| Ürün dışa aktarma (22)                   | Tüm, filtrelenmiş ve seçili ürünler; CSV ve XLSX                             |
+| Yeniden içe aktarılabilirlik (22)        | Çıktı şablonla aynı sütunları taşır; test dışa aktarıp geri yüklüyor         |
+| Yetkilendirme (27.3)                     | Her servis çağrısı ve indirme ucu `requireAdmin()` ile ayrıca doğrulanır     |
+
+### Aşama 10 — teslim edilenler
+
+- **Veri modeli:** `ImportJob` ve `ImportRowResult` (şartname 28.17, 28.18) ile
+  `ImportJobStatus`, `ImportRowStatus` ve `ImportDuplicateMode` enum'ları.
+  Migration `20260728164421_add_import_jobs` yalnızca yeni enum ve tablo ekler;
+  mevcut veriye dokunmaz.
+- **`src/server/import/`:** `columns.ts` (sütun tanımları ve otomatik
+  eşleştirme), `spreadsheet.ts` (CSV çözümleyici ve XLSX okuma),
+  `rows.ts` (satır doğrulama), `service.ts` (doğrulama, uygulama, raporlama),
+  `template.ts` (şablon üretimi), `constants.ts` (istemciyle paylaşılan sınırlar).
+- **`src/server/export/service.ts`:** üç kapsam (tüm/filtrelenmiş/seçili) ve iki
+  biçim (CSV/XLSX).
+- **Panel:** `/admin/import` (şablon, yükleme, iş geçmişi),
+  `/admin/import/[id]` (önizleme, onay, sonuç, sütun eşleştirme, hata ve uyarı
+  listeleri), `/admin/export` (filtreli indirme). Ürün listesine "seçili
+  ürünleri dışa aktar" bağlantıları eklendi.
+- **Uçlar:** `/api/admin/import-template`, `/api/admin/import-jobs/[id]/report`,
+  `/api/admin/products/export`.
+
+### Aşama 10 — kararlar ve gerekçeler
+
+- **Yeni bağımlılık:** XLSX okuma ve yazma için `read-excel-file` ve
+  `write-excel-file` eklendi (toplam 8 paket, `npm audit` temiz). Şartname 21.2
+  `.xlsx` desteğini istiyor ve mevcut yığında eşdeğeri yoktu; şartname 34.1
+  eşdeğer teknoloji seçimine izin verir. CSV için harici paket kullanılmadı.
+- **Sütun eşleştirme otomatiktir.** Başlıklar büyük/küçük harf, boşluk, ayırıcı
+  ve Türkçe karakter farkları gözetilmeden eşleştirilir; sonuç önizlemede
+  gösterilir. Şartname 21.6 eşleştirmeyi bir adım olarak sayar, elle eşleştirme
+  arayüzü istemez.
+- **İçe aktarılan ürünler taslak gelir.** Yayınlama kararı yöneticinindir;
+  mevcut ürünler güncellenirken yayın durumu, görselleri ve SEO alanları korunur.
+- **Otomatik oluşturulan kategoriler aktiftir.** Şartname 21.8 taslak/pasif
+  oluşturmayı "oluşturulabilir" diye önerir; ancak Aşama 6'daki kural pasif
+  kategoriye ürün bağlanmasını engeller. Kategori aktif oluşturulur, önizlemede
+  uyarı verilir ve ürünler taslak geldiği için içerik kendiliğinden yayına çıkmaz.
+- **Sınırlar:** dosya başına 10 MB ve 2000 satır, dışa aktarmada 5000 ürün
+  (şartname 21.10, 22: sunucuyu kilitlememe).
+- **21st.dev:** Bu aşamada yeni bir UI deseni doğmadı; ekranlar mevcut panel
+  bileşenleriyle (`FormSection`, `Field`, `ConfirmDialog`, `StatusBadge`,
+  `StatusBanner`, `PageHeader`) kuruldu. Yeni UI paketi eklenmedi.
+
+### Aşama 10 — test sonuçları
+
+- Birim ve entegrasyon: **472 test geçiyor** (Aşama 9 sonunda 391; 81 yeni test).
+  Yeni dosyalar: `tests/unit/import-parsing.test.ts` (36),
+  `tests/integration/import-service.test.ts` (44).
+- Tarayıcı: 44 kontrolün tamamı geçti — şablon indirme (CSV/XLSX), eksik zorunlu
+  sütun uyarısı, geçerli dosya önizlemesi, hatalı satır açıklaması, sütun
+  eşleştirme gösterimi, onay öncesi ürün yazılmadığının doğrulanması, onay ve
+  uygulama, sonuç raporu, iş geçmişi, tüm/filtrelenmiş/seçili dışa aktarma,
+  yetkisiz erişim, 375px mobil görünüm ve 0px yatay taşma. Aşama 9 talep
+  listesinde gerileme kontrolü yapıldı.
+
+### Aşama 11'e bırakılanlar (Aşama 10)
+
+- **ZIP ile görsel içe aktarma (şartname 21.11).** Şartname bunu "isteğe bağlı"
+  diyor ve şartname 46'da P1'dir; bu turda yapılmadı. `image_filenames` sütunu
+  okunur ve doğrulanır, ancak eşleştirme yapılmadığı için satır uyarı üretir.
+  İçe aktarılan ürünlerin mevcut görselleri korunur.
+- Gelişmiş import geçmişi (P1) — şu anda son 20 iş listelenir, sayfalama yoktur.
+- Audit log (şartname 27.7 "içe aktarma ve dışa aktarma") Aşama 11 kapsamındadır;
+  şu anda `ImportJob` kaydı kimin ne zaman içe aktardığını gösterir.
 
 ## Aşama 11 — SEO, güvenlik ve performans
 
