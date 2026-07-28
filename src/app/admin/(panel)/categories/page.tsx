@@ -3,31 +3,47 @@ import { Fragment } from "react";
 
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { EmptyState } from "@/components/admin/empty-state";
+import { SelectField } from "@/components/admin/field";
+import { OrderableList } from "@/components/admin/orderable-list";
 import { PageHeader } from "@/components/admin/page-header";
 import { StatusBanner } from "@/components/admin/status-banner";
 import { requireAdmin } from "@/server/auth/session";
-import { listCategoryTree, type CategoryRow } from "@/server/categories/service";
+import {
+  listCategoryTree,
+  listTransferTargets,
+  type CategoryRow,
+  type CategoryTree,
+  type ParentOption,
+} from "@/server/categories/service";
 
-import { deleteCategoryAction } from "./actions";
+import { deleteCategoryAction, reorderCategoriesAction } from "./actions";
 
 export const metadata = { title: "Kategoriler" };
 
 export const dynamic = "force-dynamic";
 
-/** Silme engelinin gerekçesi; engel yoksa `undefined`. */
+/**
+ * Silme engelinin gerekçesi; engel yoksa `undefined`.
+ * Bağlı ürün silmeyi engellemez: ürünler başka kategoriye taşınabilir
+ * (şartname 18.5).
+ */
 function blockedReason(row: CategoryRow): string | undefined {
   if (row.childCount > 0) {
     return `Bu kategorinin ${row.childCount} alt kategorisi var. Önce alt kategorileri silin veya taşıyın.`;
   }
 
-  if (row.productCount > 0) {
-    return `Bu kategoriye bağlı ${row.productCount} ürün var. Ürünler taşınmadan kategori silinemez.`;
-  }
-
   return undefined;
 }
 
-function CategoryRowCells({ row, isChild }: { row: CategoryRow; isChild: boolean }) {
+function CategoryRowCells({
+  row,
+  isChild,
+  transferTargets,
+}: {
+  row: CategoryRow;
+  isChild: boolean;
+  transferTargets: ParentOption[];
+}) {
   return (
     <tr className="border-t border-border align-top">
       <td className="px-3 py-2">
@@ -56,9 +72,29 @@ function CategoryRowCells({ row, isChild }: { row: CategoryRow; isChild: boolean
           <ConfirmDialog
             triggerLabel="Sil"
             title="Kategoriyi sil"
-            description={`"${row.nameTr}" kategorisi kalıcı olarak silinecek. Bu işlem geri alınamaz.`}
-            confirmLabel="Kalıcı olarak sil"
+            description={
+              row.productCount > 0
+                ? `"${row.nameTr}" kategorisi silinecek. Bu kategoriye bağlı ${row.productCount} ürün var; ürünler seçtiğiniz kategoriye taşınacak. Bu işlem geri alınamaz.`
+                : `"${row.nameTr}" kategorisi kalıcı olarak silinecek. Bu işlem geri alınamaz.`
+            }
+            confirmLabel={row.productCount > 0 ? "Ürünleri taşı ve sil" : "Kalıcı olarak sil"}
             blockedReason={blockedReason(row)}
+            fields={
+              row.productCount > 0 ? (
+                <SelectField
+                  name="transferToCategoryId"
+                  label={`${row.productCount} ürünün taşınacağı kategori`}
+                  hint="Yalnızca aktif kategoriler listelenir."
+                  options={[
+                    { value: "", label: "— Kategori seçin —" },
+                    ...transferTargets.map((target) => ({
+                      value: target.id,
+                      label: target.name,
+                    })),
+                  ]}
+                />
+              ) : undefined
+            }
             action={deleteCategoryAction.bind(null, row.id)}
           />
         </div>
@@ -75,6 +111,17 @@ export default async function CategoriesPage({
   await requireAdmin();
 
   const [tree, { durum }] = await Promise.all([listCategoryTree(), searchParams]);
+
+  // Her satırın silme diyaloğunda kullanılacak hedef kategori listesi.
+  const transferTargets = new Map<string, ParentOption[]>();
+
+  for (const { parent, children } of tree) {
+    for (const row of [parent, ...children]) {
+      if (row.productCount > 0 && row.childCount === 0) {
+        transferTargets.set(row.id, await listTransferTargets(row.id));
+      }
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -127,9 +174,18 @@ export default async function CategoriesPage({
             <tbody>
               {tree.map(({ parent, children }) => (
                 <Fragment key={parent.id}>
-                  <CategoryRowCells row={parent} isChild={false} />
+                  <CategoryRowCells
+                    row={parent}
+                    isChild={false}
+                    transferTargets={transferTargets.get(parent.id) ?? []}
+                  />
                   {children.map((child) => (
-                    <CategoryRowCells key={child.id} row={child} isChild />
+                    <CategoryRowCells
+                      key={child.id}
+                      row={child}
+                      isChild
+                      transferTargets={transferTargets.get(child.id) ?? []}
+                    />
                   ))}
                 </Fragment>
               ))}
@@ -137,6 +193,52 @@ export default async function CategoriesPage({
           </table>
         </div>
       )}
+
+      {tree.length > 0 ? <CategoryOrdering tree={tree} /> : null}
     </div>
+  );
+}
+
+/**
+ * Sıralama paneli. Her seviye ayrı listedir; ana kategoriler ile alt
+ * kategoriler birbirine karışmaz (şartname 18.5).
+ */
+function CategoryOrdering({ tree }: { tree: CategoryTree[] }) {
+  const groups = tree.filter((group) => group.children.length > 1);
+
+  return (
+    <details className="rounded-card border border-border bg-surface p-4">
+      <summary className="cursor-pointer text-sm font-medium">Sıralamayı düzenle</summary>
+
+      <div className="mt-4 space-y-6">
+        {tree.length > 1 ? (
+          <section className="space-y-2">
+            <h2 className="text-sm font-medium">Ana kategoriler</h2>
+            <OrderableList
+              label="Ana kategori sıralaması"
+              items={tree.map(({ parent }) => ({ id: parent.id, title: parent.nameTr }))}
+              action={reorderCategoriesAction.bind(null, null)}
+            />
+          </section>
+        ) : null}
+
+        {groups.map(({ parent, children }) => (
+          <section key={parent.id} className="space-y-2">
+            <h2 className="text-sm font-medium">{parent.nameTr} alt kategorileri</h2>
+            <OrderableList
+              label={`${parent.nameTr} alt kategori sıralaması`}
+              items={children.map((child) => ({ id: child.id, title: child.nameTr }))}
+              action={reorderCategoriesAction.bind(null, parent.id)}
+            />
+          </section>
+        ))}
+
+        {tree.length <= 1 && groups.length === 0 ? (
+          <p className="text-sm text-foreground-muted">
+            Sıralanacak birden fazla kategori bulunmuyor.
+          </p>
+        ) : null}
+      </div>
+    </details>
   );
 }

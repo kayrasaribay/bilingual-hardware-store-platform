@@ -25,7 +25,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 const { prisma } = await import("@/lib/db/client");
-const { createBrand, deleteBrand, getBrandDetail, listBrands, updateBrand } =
+const { createBrand, deleteBrand, getBrandDetail, listBrands, reorderBrands, updateBrand } =
   await import("@/server/brands/service");
 
 function input(overrides: Record<string, unknown> = {}) {
@@ -164,5 +164,36 @@ describe("marka silme koruması", () => {
     await createProductWithBrand(id);
 
     expect((await listBrands())[0]?.productCount).toBe(1);
+  });
+});
+
+describe("marka sıralaması", () => {
+  it("verilen sırayı kaydeder", async () => {
+    await signIn();
+    const first = await createBrand(input());
+    const second = await createBrand(input({ name: "İkinci", slug: "ikinci" }));
+
+    await reorderBrands([second, first]);
+
+    expect((await listBrands()).map((brand) => brand.id)).toEqual([second, first]);
+  });
+
+  it("eksik kimlik listesinde sıralamayı değiştirmez", async () => {
+    await signIn();
+    const first = await createBrand(input());
+    await createBrand(input({ name: "İkinci", slug: "ikinci" }));
+
+    await expect(reorderBrands([first])).rejects.toThrow(
+      "Sıralama listesi mevcut markalarla eşleşmiyor.",
+    );
+  });
+
+  it("oturum yokken sıralama değiştirilemez", async () => {
+    await signIn();
+    const first = await createBrand(input());
+    const second = await createBrand(input({ name: "İkinci", slug: "ikinci" }));
+    sessionCookie.value = undefined;
+
+    await expect(reorderBrands([second, first])).rejects.toThrow("REDIRECT:/admin/login");
   });
 });

@@ -476,3 +476,20 @@ model InquiryStatusHistory {
 
   @@index([inquiryId, createdAt])
 }
+
+// ---------------------------------------------------------------------------
+// Yönlendirmeler (şartname 28.20, 24.7)
+// Slug değiştiğinde eski adres kaydedilir. Yönlendirmenin uygulanması ve
+// yönetim arayüzü Aşama 11 kapsamındadır; burada yalnızca kayıt tutulur.
+// ---------------------------------------------------------------------------
+
+model Redirect {
+  id              String   @id @default(uuid())
+  sourcePath      String   @unique
+  destinationPath String
+  statusCode      Int      @default(301)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+
+  @@index([isActive])
+}

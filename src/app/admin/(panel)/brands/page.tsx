@@ -2,12 +2,13 @@ import Link from "next/link";
 
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { EmptyState } from "@/components/admin/empty-state";
+import { OrderableList } from "@/components/admin/orderable-list";
 import { PageHeader } from "@/components/admin/page-header";
 import { StatusBanner } from "@/components/admin/status-banner";
 import { requireAdmin } from "@/server/auth/session";
 import { listBrands } from "@/server/brands/service";
 
-import { deleteBrandAction } from "./actions";
+import { deleteBrandAction, reorderBrandsAction } from "./actions";
 
 export const metadata = { title: "Markalar" };
 
@@ -135,6 +136,20 @@ export default async function BrandsPage({
           </table>
         </div>
       )}
+
+      {brands.length > 1 ? (
+        <details className="rounded-card border border-border bg-surface p-4">
+          <summary className="cursor-pointer text-sm font-medium">Sıralamayı düzenle</summary>
+
+          <div className="mt-4">
+            <OrderableList
+              label="Marka sıralaması"
+              items={brands.map((brand) => ({ id: brand.id, title: brand.name }))}
+              action={reorderBrandsAction}
+            />
+          </div>
+        </details>
+      ) : null}
     </div>
   );
 }

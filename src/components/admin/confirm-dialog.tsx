@@ -21,6 +21,8 @@ type ConfirmDialogProps = {
   confirmLabel: string;
   /** Doluysa onay düğmesi gösterilmez ve nedeni açıklanır. */
   blockedReason?: string;
+  /** Onaydan önce doldurulması gereken ek alanlar (hedef kategori seçimi gibi). */
+  fields?: React.ReactNode;
   action: (state: FormState, formData: FormData) => Promise<FormState>;
 };
 
@@ -30,6 +32,7 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   blockedReason,
+  fields,
   action,
 }: ConfirmDialogProps) {
   const [state, formAction, isPending] = useActionState(action, initialFormState);
@@ -78,27 +81,38 @@ export function ConfirmDialog({
           </p>
         ) : null}
 
-        <div className="mt-4 flex flex-wrap justify-end gap-3">
-          <button
-            type="button"
-            onClick={() => dialogRef.current?.close()}
-            className="rounded border border-border px-3 py-2 text-sm"
-          >
-            Vazgeç
-          </button>
+        {blockedReason ? (
+          <div className="mt-4 flex justify-end">
+            <button
+              type="button"
+              onClick={() => dialogRef.current?.close()}
+              className="rounded border border-border px-3 py-2 text-sm"
+            >
+              Vazgeç
+            </button>
+          </div>
+        ) : (
+          <form action={formAction} className="mt-4 space-y-4">
+            {fields ? <fieldset disabled={isPending}>{fields}</fieldset> : null}
 
-          {blockedReason ? null : (
-            <form action={formAction}>
+            <div className="flex flex-wrap justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => dialogRef.current?.close()}
+                className="rounded border border-border px-3 py-2 text-sm"
+              >
+                Vazgeç
+              </button>
               <button
                 type="submit"
                 disabled={isPending}
                 className="rounded bg-red-700 px-4 py-2 text-sm text-white disabled:opacity-60"
               >
-                {isPending ? "Siliniyor…" : confirmLabel}
+                {isPending ? "İşleniyor…" : confirmLabel}
               </button>
-            </form>
-          )}
-        </div>
+            </div>
+          </form>
+        )}
       </dialog>
     </>
   );

@@ -1,6 +1,8 @@
 import type { Locale } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db/client";
+import { categoryPath } from "@/lib/routes";
 import { requireAdmin } from "@/server/auth/session";
+import { recordPathChanges } from "@/server/redirects/service";
 import { RuleError } from "@/server/rule-error";
 
 import type { CategoryInput } from "./schemas";
@@ -136,7 +138,10 @@ export async function createCategory(input: CategoryInput): Promise<string> {
 export async function updateCategory(id: string, input: CategoryInput): Promise<void> {
   await requireAdmin();
 
-  const existing = await prisma.category.findUnique({ where: { id }, select: { id: true } });
+  const existing = await prisma.category.findUnique({
+    where: { id },
+    select: { id: true, translations: { select: { locale: true, slug: true } } },
+  });
 
   if (!existing) {
     throw new RuleError("Kategori bulunamadı.");
@@ -146,6 +151,18 @@ export async function updateCategory(id: string, input: CategoryInput): Promise<
   await assertSlugsAvailable(input, id);
 
   await prisma.$transaction(async (tx) => {
+    // Adres değişmişse eski adres yenisine yönlendirilir (şartname 20.4).
+    await recordPathChanges(
+      tx,
+      (["TR", "EN"] as const).map((locale) => ({
+        from: categoryPath(
+          locale,
+          existing.translations.find((item) => item.locale === locale)?.slug ?? "",
+        ),
+        to: categoryPath(locale, locale === "TR" ? input.slugTr : input.slugEn),
+      })),
+    );
+
     await tx.category.update({
       where: { id },
       data: {
@@ -168,10 +185,17 @@ export async function updateCategory(id: string, input: CategoryInput): Promise<
 }
 
 /**
- * Kategoriyi siler. Alt kategorisi veya bağlı ürünü olan kategori silinmez
- * (şartname 18.5, 41.3); yönetici önce bağlı kayıtları taşımalıdır.
+ * Kategoriyi siler (şartname 18.5, 41.3).
+ *
+ * - Alt kategorisi olan kategori hiçbir koşulda silinmez.
+ * - Bağlı ürünü olan kategori yalnızca ürünler geçerli başka bir kategoriye
+ *   taşınırsa silinebilir. Taşıma ve silme tek transaction içindedir; biri
+ *   başarısız olursa hiçbir ürün taşınmaz ve kategori silinmez.
  */
-export async function deleteCategory(id: string): Promise<void> {
+export async function deleteCategory(
+  id: string,
+  transferToCategoryId: string | null = null,
+): Promise<void> {
   await requireAdmin();
 
   const category = await prisma.category.findUnique({
@@ -190,14 +214,118 @@ export async function deleteCategory(id: string): Promise<void> {
     );
   }
 
-  if (category._count.products > 0) {
+  if (category._count.products === 0) {
+    await prisma.category.delete({ where: { id } });
+    return;
+  }
+
+  await assertTransferTargetAllowed(id, transferToCategoryId, category._count.products);
+
+  await prisma.$transaction(async (tx) => {
+    await tx.product.updateMany({
+      where: { categoryId: id },
+      data: { categoryId: transferToCategoryId as string },
+    });
+
+    await tx.category.delete({ where: { id } });
+  });
+}
+
+/** Ürünlerin taşınacağı kategorinin geçerliliğini denetler (şartname 30.2). */
+async function assertTransferTargetAllowed(
+  id: string,
+  transferToCategoryId: string | null,
+  productCount: number,
+): Promise<void> {
+  const field = "transferToCategoryId";
+
+  if (transferToCategoryId === null) {
     throw new RuleError(
-      `Bu kategoriye bağlı ${category._count.products} ürün var. ` +
-        "Ürünleri başka bir kategoriye taşımadan kategori silinemez.",
+      `Bu kategoriye bağlı ${productCount} ürün var. ` +
+        "Silmeden önce ürünlerin taşınacağı kategoriyi seçin.",
+      field,
     );
   }
 
-  await prisma.category.delete({ where: { id } });
+  if (transferToCategoryId === id) {
+    throw new RuleError("Ürünler silinen kategoriye taşınamaz.", field);
+  }
+
+  const target = await prisma.category.findUnique({
+    where: { id: transferToCategoryId },
+    select: { isActive: true, parentId: true },
+  });
+
+  if (!target) {
+    throw new RuleError("Seçilen hedef kategori bulunamadı.", field);
+  }
+
+  if (!target.isActive) {
+    throw new RuleError("Ürünler pasif bir kategoriye taşınamaz.", field);
+  }
+
+  // Alt kategorisi olan kategori zaten silinemediği için bu durum normalde
+  // oluşmaz; yine de hedefin silinen kategorinin altında olmadığı doğrulanır.
+  if (target.parentId === id) {
+    throw new RuleError("Ürünler silinen kategorinin alt kategorisine taşınamaz.", field);
+  }
+}
+
+/**
+ * Aynı seviyedeki kategorilerin sırasını kaydeder (şartname 18.5).
+ * Verilen liste o seviyedeki kategorilerin tamamını içermelidir; eksik veya
+ * yabancı kimlik gelirse hiçbir değişiklik yapılmaz.
+ */
+export async function reorderCategories(
+  parentId: string | null,
+  orderedIds: string[],
+): Promise<void> {
+  await requireAdmin();
+
+  const siblings = await prisma.category.findMany({
+    where: { parentId },
+    select: { id: true },
+  });
+
+  const expected = new Set(siblings.map((item) => item.id));
+
+  if (orderedIds.length !== expected.size || orderedIds.some((id) => !expected.has(id))) {
+    throw new RuleError("Sıralama listesi bu seviyedeki kategorilerle eşleşmiyor.");
+  }
+
+  await prisma.$transaction(
+    orderedIds.map((id, index) =>
+      prisma.category.update({ where: { id }, data: { sortOrder: index } }),
+    ),
+  );
+}
+
+/** Ürünleri taşınabilecek kategoriler: silinecek kayıt ve pasifler hariç. */
+export async function listTransferTargets(excludeId: string): Promise<ParentOption[]> {
+  const categories = await prisma.category.findMany({
+    // Alt kategorisi olan kategori silinemediği için hedefin silinen kaydın
+    // altında olma ihtimali yoktur; yine de servis tarafında doğrulanır.
+    where: { id: { not: excludeId }, isActive: true },
+    select: {
+      id: true,
+      parentId: true,
+      translations: { select: { locale: true, name: true } },
+    },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+  });
+
+  const nameOf = (translations: { locale: Locale; name: string }[]) =>
+    translations.find((item) => item.locale === "TR")?.name ?? "(adsız)";
+
+  const names = new Map(categories.map((item) => [item.id, nameOf(item.translations)]));
+
+  return categories.map((category) => ({
+    id: category.id,
+    name:
+      category.parentId === null
+        ? nameOf(category.translations)
+        : `${names.get(category.parentId) ?? "…"} › ${nameOf(category.translations)}`,
+  }));
 }
 
 function translationData(locale: Locale, input: CategoryInput) {

@@ -148,6 +148,28 @@ export async function deleteBrand(id: string): Promise<void> {
   await prisma.brand.delete({ where: { id } });
 }
 
+/**
+ * Marka sırasını kaydeder (şartname 13.3).
+ * Liste tüm markaları içermelidir; eksik veya yabancı kimlikte değişiklik
+ * yapılmaz.
+ */
+export async function reorderBrands(orderedIds: string[]): Promise<void> {
+  await requireAdmin();
+
+  const brands = await prisma.brand.findMany({ select: { id: true } });
+  const expected = new Set(brands.map((brand) => brand.id));
+
+  if (orderedIds.length !== expected.size || orderedIds.some((id) => !expected.has(id))) {
+    throw new RuleError("Sıralama listesi mevcut markalarla eşleşmiyor.");
+  }
+
+  await prisma.$transaction(
+    orderedIds.map((id, index) =>
+      prisma.brand.update({ where: { id }, data: { sortOrder: index } }),
+    ),
+  );
+}
+
 async function assertSlugAvailable(slug: string, id: string | null): Promise<void> {
   const owner = await prisma.brand.findUnique({ where: { slug }, select: { id: true } });
 

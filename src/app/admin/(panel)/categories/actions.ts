@@ -7,7 +7,12 @@ import type { FormState } from "@/components/admin/form-section";
 import { checkbox, integer, text } from "@/lib/form-data";
 import { toFieldErrors } from "@/lib/validation/field-errors";
 import { requireAdmin } from "@/server/auth/session";
-import { createCategory, deleteCategory, updateCategory } from "@/server/categories/service";
+import {
+  createCategory,
+  deleteCategory,
+  reorderCategories,
+  updateCategory,
+} from "@/server/categories/service";
 import { categorySchema } from "@/server/categories/schemas";
 import { RuleError } from "@/server/rule-error";
 
@@ -83,16 +88,41 @@ export async function saveCategoryAction(
 export async function deleteCategoryAction(
   id: string,
   _state: FormState,
-  _formData: FormData,
+  formData: FormData,
 ): Promise<FormState> {
   await requireAdmin();
 
+  const transferTo = text(formData, "transferToCategoryId").trim();
+
   try {
-    await deleteCategory(id);
+    await deleteCategory(id, transferTo === "" ? null : transferTo);
   } catch (error) {
     return toFormState(error);
   }
 
   revalidatePath(LIST_PATH);
   redirect(`${LIST_PATH}?durum=silindi`);
+}
+
+export async function reorderCategoriesAction(
+  parentId: string | null,
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireAdmin();
+
+  const orderedIds = text(formData, "orderedIds")
+    .split(",")
+    .map((id) => id.trim())
+    .filter((id) => id !== "");
+
+  try {
+    await reorderCategories(parentId, orderedIds);
+  } catch (error) {
+    return toFormState(error);
+  }
+
+  revalidatePath(LIST_PATH);
+
+  return { status: "success", message: "Sıralama kaydedildi." };
 }
