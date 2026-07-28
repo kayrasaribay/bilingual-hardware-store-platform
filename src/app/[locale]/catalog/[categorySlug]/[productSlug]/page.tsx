@@ -3,12 +3,15 @@ import { notFound } from "next/navigation";
 import { StatusBadge } from "@/components/status-badge";
 import { Breadcrumb } from "@/components/public/breadcrumb";
 import { ProductGallery } from "@/components/public/product-gallery";
-import { SiteShell, whatsappLink } from "@/components/public/site-shell";
+import { ProductInquiry } from "@/components/public/product-inquiry";
+import { SiteShell } from "@/components/public/site-shell";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocaleCode, otherLocale, toPrismaLocale } from "@/lib/i18n/locales";
 import { catalogPath, categoryPath, homePath, productPath } from "@/lib/routes";
 import { getPublicProduct } from "@/server/public/catalog";
+import { parseWhatsappSettings } from "@/server/settings/whatsapp-schemas";
 import { getSiteSettingsView } from "@/server/settings/service";
+import { env } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
@@ -53,7 +56,10 @@ export default async function ProductPage({ params }: { params: Promise<PagePara
   const dictionary = getDictionary(locale);
   const { settings } = await getSiteSettingsView();
   const other = otherLocale(locale);
-  const whatsappUrl = whatsappLink(settings.whatsappNumber);
+  const whatsapp = parseWhatsappSettings(settings.whatsappSettings);
+
+  // Mesajdaki adres mutlak olmalıdır; origin ortam değişkeninden gelir.
+  const absoluteProductUrl = `${env.APP_URL}${productPath(locale, product.categorySlug, product.slug)}`;
 
   const images =
     product.images.length > 0
@@ -133,28 +139,24 @@ export default async function ProductPage({ params }: { params: Promise<PagePara
             ))}
           </dl>
 
-          {/* Şablonlu WhatsApp mesajı Aşama 8'de eklenecektir. */}
-          <div className="flex flex-wrap gap-3 pt-2">
-            {whatsappUrl ? (
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="rounded bg-accent px-4 py-2 text-sm text-accent-foreground"
-              >
-                {dictionary.actions.whatsapp}
-              </a>
-            ) : null}
-
-            {settings.phone !== "" ? (
-              <a
-                href={`tel:${settings.phone.replace(/\s/g, "")}`}
-                className="rounded border border-border px-4 py-2 text-sm"
-              >
-                {dictionary.actions.call}
-              </a>
-            ) : null}
-          </div>
+          {/* Miktar ve yapılandırılmış WhatsApp talebi (şartname 11.6, 12). */}
+          <ProductInquiry
+            dictionary={dictionary}
+            whatsappNumber={settings.whatsappNumber}
+            phone={settings.phone}
+            template={
+              locale === "tr"
+                ? whatsapp.productMessageTemplateTr
+                : whatsapp.productMessageTemplateEn
+            }
+            includeProductUrl={whatsapp.includeProductUrl}
+            includeSku={whatsapp.includeSku}
+            productName={product.name}
+            productUrl={absoluteProductUrl}
+            sku={product.sku}
+            salesUnit={product.salesUnit}
+            unitLabel={unitLabel}
+          />
         </div>
       </div>
 

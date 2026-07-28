@@ -21,6 +21,7 @@ import {
 } from "@/server/settings/schemas";
 import { homepageFeaturesSchema, storePhotosSchema } from "@/server/homepage/schemas";
 import { saveHomepageFeatures, saveStorePhotos } from "@/server/homepage/service";
+import { whatsappSettingsSchema } from "@/server/settings/whatsapp-schemas";
 import { updateSiteSettings, type SiteSettingsUpdate } from "@/server/settings/service";
 import { RuleError } from "@/server/rule-error";
 
@@ -337,6 +338,28 @@ export async function saveHeroSettings(_state: FormState, formData: FormData): P
       heroImageAlt: parsed.data.heroImageAltEn,
     },
   });
+}
+
+// --- WhatsApp (şartname 12.5) ------------------------------------------------
+
+export async function saveWhatsappSettings(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireAdmin();
+
+  const parsed = whatsappSettingsSchema.safeParse({
+    productMessageTemplateTr: text(formData, "productMessageTemplateTr"),
+    productMessageTemplateEn: text(formData, "productMessageTemplateEn"),
+    includeProductUrl: checkbox(formData, "includeProductUrl"),
+    includeSku: checkbox(formData, "includeSku"),
+  });
+
+  if (!parsed.success) {
+    return invalid(parsed.error.issues);
+  }
+
+  return save({ settings: { whatsappSettings: parsed.data } });
 }
 
 // --- Ana sayfa içeriği (şartname 9.1, 9.6) -----------------------------------

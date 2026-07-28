@@ -334,26 +334,32 @@ Bileşenler: üst bilgi (mobil çekmece + dil seçici), alt bilgi, ekmek kırın
 
 Testler: 38 yeni test (toplam 209) ve tarayıcıda 68 kontrol.
 
-### Aşama 7 — eklenmeyen bölümler ve gerekçeleri
+### Aşama 7 — sonradan tamamlananlar (28 Temmuz 2026)
 
-Şartname 9.1'deki iki bölüm veri modelinde karşılık gelen alan bulunmadığı
-için eklenmedi; yeni veritabanı alanı eklemek yerine raporlandı:
+İlk teslimde veri modeli eksikliği nedeniyle atlanan üç bölüm, gerekli
+alanlar eklenerek yönetilebilir hale getirildi:
 
-- **"Neden bizi tercih etmelisiniz"** (şartname 9.1): metin alanı yok.
-- **Mağaza fotoğrafları** (şartname 9.1, 9.6): galeri modeli yok.
-- **Ana tanıtım görseli** (şartname 9.2): `SiteSettings` içinde hero görseli
-  alanı yok. Başlık, açıklama ve buton metinleri mevcut alanlardan geliyor;
-  buton hedefleri şartname 9.2'deki varsayılan eylemlerdir.
+- **"Neden bizi tercih etmelisiniz"** (şartname 9.1): `HomepageFeature` +
+  `HomepageFeatureTranslation` modelleri. Dinamik liste; ekleme, silme,
+  sıralama, aktif/pasif, isteğe bağlı ikon görseli, iki dilde başlık
+  (zorunlu) ve açıklama.
+- **Mağaza fotoğrafları** (şartname 9.6): `StorePhoto` modeli. Çoklu
+  yükleme, sıralama, iki dilde alternatif metin, aktif/pasif, boş galeri
+  durumu. Lightbox eklenmedi — şartname 9.6 "zorunlu değildir" diyor ve
+  yeni paket gerektirirdi.
+- **Ana tanıtım görseli** (şartname 9.2): `SiteSettings.heroImageMediaId` ve
+  `SiteSettingsTranslation.heroImageAlt`. Görsel yoksa metin tek sütunda
+  kalır; `width`/`height` tanımlı olduğu için yüklenirken sayfa kaymaz.
+  Masaüstü/mobil ayrı görsel şartnamede bulunmadığı için eklenmedi.
 
-Sonraki aşamalara bırakılanlar:
+Migration: `20260728124655_add_homepage_content_and_hero_image` — yalnızca
+yeni tablolar ve nullable/varsayılanlı sütunlar; veri kaybı yoktur.
 
-- Şablonlu WhatsApp mesajı ve miktar alanı: **Aşama 8** (şartname 12, 11.6).
-  Bu aşamada üst bilgi, ürün sayfası ve mobil çubuk yalnızca sade
-  `wa.me` bağlantısı kullanıyor.
-- Genel iletişim formu (şartname 15.1): **Aşama 9**.
-- Canonical, hreflang etiketleri, dil tercihi çerezi ve dahili klasör
-  adlarının (`/tr/catalog`) yönlendirilmesi: **Aşama 11** (şartname 24.1).
-- Görsel optimizasyonu ve `next/image` kullanımı: **Aşama 11** (şartname 23.3).
+### Aşama 11'e bırakılanlar (Aşama 7)
+
+- Canonical, hreflang etiketleri ve dil tercihi çerezi (şartname 24.1)
+- Dahili klasör adlarının (`/tr/catalog`) yönlendirilmesi
+- Görsel optimizasyonu ve `next/image` kullanımı (şartname 23.3)
 
 ## Aşama 8 — WhatsApp ve iletişim akışları
 
@@ -368,7 +374,46 @@ Sonraki aşamalara bırakılanlar:
 - **Bağımlılık:** Aşama 7
 - **Tamamlanma kriterleri:** Mesaj doğru ürün, miktar, birim ve bağlantıyı
   içeriyor; mesaj yalnızca kullanıcı tarafından gönderiliyor.
-- **Durum:** Bekliyor
+- **Durum:** Tamamlandı
+
+### Aşama 8 — kabul kriterleri ve karşılanma durumu
+
+| Kriter (şartname)                                                 | Durum                                                                  |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Ürün sayfasında miktar alanı (11.6)                               | Var; tam sayı birimlerinde tam sayı, metre/kg/litrede ondalık, en az 1 |
+| Ondalık ayırıcı normalizasyonu (11.6)                             | Virgül nokta olarak okunur                                             |
+| Yapılandırılmış mesaj (12.2, 12.3)                                | Şablondan üretilir, kullanıcı gönderir                                 |
+| Birim adının dile göre çevrilmesi (12.4)                          | Sözlükten; `OTHER` biriminde ürünün özel adı                           |
+| TR sayfada TR, EN sayfada EN mesaj (12.4)                         | Doğrulandı                                                             |
+| Yönetilebilir numara, TR/EN şablon, URL ve SKU seçenekleri (12.5) | Site ayarlarında                                                       |
+| Desteklenen değişkenlerin gösterilmesi (12.5)                     | Ayar formunda liste + canlı önizleme                                   |
+| Bilinmeyen değişkende uyarı (12.5)                                | Kaydetme engellenir, uyarı gösterilir                                  |
+| Mesajda fiyat bulunmaması (3.3)                                   | Test edilir                                                            |
+
+### Aşama 8 — teslim edilenler
+
+- `src/lib/whatsapp.ts`: numara sadeleştirme, şablon değişkenleri, mesaj
+  üretimi ve bağlantı üretimi. Saf fonksiyonlar; birim testleri buna yazılır.
+- `src/lib/quantity.ts`: birime göre miktar doğrulaması.
+- `src/server/settings/whatsapp-schemas.ts`: şablon doğrulaması. Şablonlar
+  mevcut `SiteSettings.whatsappSettings` JSON alanında saklandığı için yeni
+  veritabanı sütunu gerekmedi.
+- `WhatsappForm`: değişken listesi, canlı TR/EN önizleme, bilinmeyen ve
+  eksik zorunlu değişken uyarıları.
+- `ProductInquiry`: erişilebilir miktar alanı ve "WhatsApp'tan Bilgi Al"
+  düğmesi. Numara geçersizse bozuk bağlantı üretilmez, açıklama gösterilir.
+
+**Telefon numarası:** `+`, boşluk, parantez ve tire temizlenir. `wa.me`
+uluslararası biçim istediği için ülke kodu olmadan `0` ile başlayan yerel
+numara reddedilir; ülke kodu tahmin edilmez.
+
+**Genel WhatsApp bağlantıları** (üst bilgi, ana sayfa, mobil çubuk) ürün
+mesajı taşımaz; ürüne özel bağlam yalnızca ürün sayfasındadır.
+
+### Aşama 9'a bilinçli olarak bırakılanlar
+
+- Genel iletişim formu ve toplu alım formu (şartname 15.1, 16)
+- Dosya yükleme, spam koruması ve e-posta bildirimi (şartname 16.3, 31)
 
 ## Aşama 9 — Formlar ve talep yönetimi
 

@@ -8,8 +8,12 @@ import { ThemeForm } from "@/components/admin/settings/theme-form";
 import { WorkingHoursForm } from "@/components/admin/settings/working-hours-form";
 import { HomepageFeaturesForm } from "@/components/admin/settings/homepage-features-form";
 import { StorePhotosForm } from "@/components/admin/settings/store-photos-form";
+import { WhatsappForm } from "@/components/admin/settings/whatsapp-form";
+import { env } from "@/lib/env";
+import { productPath } from "@/lib/routes";
 import { requireAdmin } from "@/server/auth/session";
 import { listHomepageFeatures, listStorePhotos } from "@/server/homepage/service";
+import { parseWhatsappSettings } from "@/server/settings/whatsapp-schemas";
 import { siteVerificationCodesSchema } from "@/server/settings/schemas";
 import { getSiteSettingsView } from "@/server/settings/service";
 
@@ -28,6 +32,8 @@ export default async function SettingsPage() {
     listHomepageFeatures(),
     listStorePhotos(),
   ]);
+
+  const whatsapp = parseWhatsappSettings(settings.whatsappSettings);
   const verification = siteVerificationCodesSchema.safeParse(settings.siteVerificationCodes);
   const codes = verification.success
     ? verification.data
@@ -112,6 +118,14 @@ export default async function SettingsPage() {
       <HomepageFeaturesForm features={features} />
 
       <StorePhotosForm photos={photos} />
+
+      <WhatsappForm
+        productMessageTemplateTr={whatsapp.productMessageTemplateTr}
+        productMessageTemplateEn={whatsapp.productMessageTemplateEn}
+        includeProductUrl={whatsapp.includeProductUrl}
+        includeSku={whatsapp.includeSku}
+        sampleProductUrl={`${env.APP_URL}${productPath("tr", "kategori", "ornek-urun")}`}
+      />
     </div>
   );
 }

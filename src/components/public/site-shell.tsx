@@ -1,4 +1,5 @@
 import { getDictionary } from "@/lib/i18n/dictionaries";
+import { buildWhatsappUrl } from "@/lib/whatsapp";
 import { toPrismaLocale, type LocaleCode } from "@/lib/i18n/locales";
 import {
   aboutPath,
@@ -30,11 +31,14 @@ type SiteShellProps = {
   children: React.ReactNode;
 };
 
-/** Ayarlardaki numaradan WhatsApp bağlantısı üretir (şartname 8.1). */
+/**
+ * Genel WhatsApp bağlantısı (şartname 8.1).
+ *
+ * Ürüne özel mesaj yalnızca ürün sayfasında üretilir; buradaki bağlantı
+ * sade bağlantıdır. Numara geçersizse `null` döner ve düğme gösterilmez.
+ */
 export function whatsappLink(whatsappNumber: string): string | null {
-  const digits = whatsappNumber.replace(/\D/g, "");
-
-  return digits === "" ? null : `https://wa.me/${digits}`;
+  return buildWhatsappUrl(whatsappNumber);
 }
 
 export async function SiteShell({ locale, alternatePath, children }: SiteShellProps) {
