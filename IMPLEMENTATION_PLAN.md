@@ -216,15 +216,26 @@ otomatik sıfırlıyordu; doğrulama hatasında yöneticinin yazdığı bütün 
 siliniyordu. `FormSection` artık gönderilen değerleri hata durumunda alanlara
 geri yazıyor. Düzeltme site ayarları formlarını da kapsar.
 
-### Aşama 5 — sonraki aşamalara bırakılanlar
+### Aşama 5 — sonradan tamamlananlar (28 Temmuz 2026)
 
-- Sürükle-bırak sıralama: sıra sayısal alanla yönetiliyor (şartname 13.3'ü
-  karşılar), ek paket gerektirmesin diye tercih edilmedi
-- Kategori silinirken "ürünleri şu kategoriye taşı" seçeneği: şartname 18.5
-  iki seçenekten birini istiyor, silme engelleme uygulandı; taşıma toplu
-  işlemlerle birlikte Aşama 6'da değerlendirilecek
-- Kategori/marka için slug değişikliğinde kalıcı yönlendirme kaydı
-  (şartname 20.4 önerisi): `Redirect` modeliyle birlikte Aşama 11
+Aşama 6 öncesinde şu üç konu kapatıldı:
+
+- **Ürün taşıma:** Bağlı ürünü olan kategori artık silinebiliyor; ürünler
+  seçilen geçerli kategoriye tek transaction içinde taşınıyor (şartname 18.5).
+  Alt kategorisi olan kategori hâlâ silinemiyor.
+- **Sıralama arayüzü:** `OrderableList` bileşeni — native HTML5 sürükle-bırak,
+  yukarı/aşağı düğmeleri ve klavye desteği. Ek paket kullanılmadı.
+- **Yönlendirme altyapısı:** `Redirect` modeli, `src/lib/routes.ts` ve
+  `recordPathChanges` eklendi; kategori ve ürün slug'ı değiştiğinde eski
+  adres kaydediliyor.
+
+### Aşama 11'e bilinçli olarak bırakılanlar
+
+- Kaydedilen yönlendirmelerin isteklere uygulanması (middleware / 301 yanıtı)
+- Yönlendirme yönetim arayüzü ve elle yönlendirme ekleme
+- Kategori slug'ı değiştiğinde o kategorideki tüm ürün adreslerinin toplu
+  yönlendirilmesi (şu an yalnızca kategorinin kendi adresi kaydediliyor)
+- Silinen ürün için 404/410 davranışı (şartname 24.7)
 
 ## Aşama 6 — Ürün yönetimi
 
@@ -241,7 +252,47 @@ geri yazıyor. Düzeltme site ayarları formlarını da kapsar.
 - **Bağımlılık:** Aşama 5
 - **Tamamlanma kriterleri:** Eksik EN alanıyla yayınlama engelleniyor;
   tam ürün oluşturulup yayınlanabiliyor.
-- **Durum:** Bekliyor
+- **Durum:** Tamamlandı
+
+### Aşama 6 — teslim edilenler
+
+Sunucu tarafı:
+
+- `src/server/products/schemas.ts`: ürün doğrulama şeması, stok/birim/yayın
+  enum'ları ve Türkçe etiketleri, yayınlama doğrulaması (`publishBlockers`)
+- `src/server/products/service.ts`: CRUD, arşivleme, kalıcı silme, çoğaltma,
+  toplu işlemler, veritabanında filtreleme/arama/sıralama/sayfalama
+- `src/server/products/constants.ts`: istemcide de kullanılan liste sabitleri
+- `src/server/products/options.ts`: aktif kategori ve marka seçenekleri
+
+Arayüz:
+
+- `/admin/products` listesi: ana görsel, kategori, marka, stok, durum
+  etiketleri, güncelleme tarihi, satır seçimi ve toplu işlem çubuğu
+- Filtre çubuğu: arama, kategori, marka, yayın durumu, stok durumu, sıralama.
+  Filtreler adres satırında taşınır ve sayfalamada korunur.
+- `/admin/products/new` ve `/admin/products/[id]`: şartname 18.4'teki
+  bölümler (genel, stok/tanımlayıcılar, TR içerik, EN içerik, görseller,
+  teknik bilgiler, SEO, yayın durumu)
+- Görsel alanı: çoklu yükleme, sürükle-bırak ve düğmeyle sıralama, ilk görsel
+  ana görsel, TR/EN alternatif metin, kaldırma
+- Teknik özellik alanı: dinamik satırlar, sıralama, silme
+- Slug ad yazılırken üretilir; yönetici elle değiştirirse üzerine yazılmaz
+- Gösterge paneline "Hızlı ürün ekle" ve "Hızlı kategori ekle" eklendi
+
+Testler: 58 yeni test (toplam 171) ve tarayıcıda 56 kontrollük doğrulama.
+
+### Aşama 6 — kapsam dışı bırakılanlar (şartname gereği)
+
+- **Fiyat alanı yok** — şartname 3.3 fiyat gösterimini yasaklıyor.
+- **Stok adedi yok** — şartname 11.4: "Stok adedi tutulmamalıdır."
+- **Ürün varyantı yok** — şartname 3.2.
+- **İndirilebilir teknik doküman** (şartname 11.2 isteğe bağlı listesi):
+  veri modelinde (şartname 28.8) karşılık gelen alan bulunmadığı için
+  eklenmedi; yeni alan gerekirse ayrıca raporlanacak.
+- **Görsel yeniden boyutlandırma / küçük önizleme** (şartname 23.3):
+  `sharp` bağımlılığı gerektirir, Aşama 11'in görsel optimizasyonu ile.
+- **Toplu dışa aktarma** (şartname 41.4'teki "Dışa aktar"): Aşama 10.
 
 ## Aşama 7 — Halka açık site ve ürün kataloğu
 

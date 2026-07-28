@@ -23,6 +23,8 @@ type ConfirmDialogProps = {
   blockedReason?: string;
   /** Onaydan önce doldurulması gereken ek alanlar (hedef kategori seçimi gibi). */
   fields?: React.ReactNode;
+  /** Yıkıcı olmayan onaylarda (çoğaltma gibi) nötr görünüm kullanılır. */
+  tone?: "destructive" | "neutral";
   action: (state: FormState, formData: FormData) => Promise<FormState>;
 };
 
@@ -33,8 +35,10 @@ export function ConfirmDialog({
   confirmLabel,
   blockedReason,
   fields,
+  tone = "destructive",
   action,
 }: ConfirmDialogProps) {
+  const isDestructive = tone === "destructive";
   const [state, formAction, isPending] = useActionState(action, initialFormState);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -51,7 +55,9 @@ export function ConfirmDialog({
       <button
         type="button"
         onClick={() => dialogRef.current?.showModal()}
-        className="rounded border border-red-300 px-3 py-1.5 text-sm text-red-700"
+        className={`rounded border px-3 py-1.5 text-sm ${
+          isDestructive ? "border-red-300 text-red-700" : "border-border"
+        }`}
       >
         {triggerLabel}
       </button>
@@ -106,7 +112,9 @@ export function ConfirmDialog({
               <button
                 type="submit"
                 disabled={isPending}
-                className="rounded bg-red-700 px-4 py-2 text-sm text-white disabled:opacity-60"
+                className={`rounded px-4 py-2 text-sm disabled:opacity-60 ${
+                  isDestructive ? "bg-red-700 text-white" : "bg-accent text-accent-foreground"
+                }`}
               >
                 {isPending ? "İşleniyor…" : confirmLabel}
               </button>

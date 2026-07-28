@@ -1,10 +1,12 @@
+import Link from "next/link";
+
 import { prisma } from "@/lib/db/client";
 import { requireAdmin } from "@/server/auth/session";
 
 /**
  * Gösterge paneli (şartname 18.2).
  *
- * Sayaçlar ve son kayıtlar veritabanından okunur. Hızlı ekleme kartları,
+ * Sayaçlar ve son kayıtlar veritabanından okunur. Hedef sayfası olmayan kartlar,
  * hedef sayfaları henüz bulunmadığı için eklenmemiştir; çalışmayan buton
  * bırakılmaz (şartname 48.18).
  */
@@ -74,6 +76,23 @@ export default async function AdminDashboardPage() {
         <StatCard label="Toplam kategori" value={summary.categories} />
         <StatCard label="Yeni talep" value={summary.newInquiries} />
         <StatCard label="İşlemdeki talep" value={summary.inProgressInquiries} />
+      </div>
+
+      {/* Hızlı ekleme kartları (şartname 18.2). "İçe aktarma başlat" hedefi
+          Aşama 10'da doğacağı için henüz eklenmedi (şartname 48.18). */}
+      <div className="flex flex-wrap gap-3">
+        <Link
+          href="/admin/products/new"
+          className="rounded bg-accent px-4 py-2 text-sm text-accent-foreground"
+        >
+          Hızlı ürün ekle
+        </Link>
+        <Link
+          href="/admin/categories/new"
+          className="rounded border border-border px-4 py-2 text-sm"
+        >
+          Hızlı kategori ekle
+        </Link>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">

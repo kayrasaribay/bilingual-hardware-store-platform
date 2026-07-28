@@ -13,7 +13,13 @@ describe("yönetim menüsü", () => {
   it("yalnızca sayfası hazır olan maddeler bağlantılıdır", () => {
     const available = NAV_ITEMS.filter((item) => item.available).map((item) => item.href);
 
-    expect(available).toEqual(["/admin", "/admin/categories", "/admin/brands", "/admin/settings"]);
+    expect(available).toEqual([
+      "/admin",
+      "/admin/products",
+      "/admin/categories",
+      "/admin/brands",
+      "/admin/settings",
+    ]);
   });
 
   it("gösterge panelinde kendi maddesini etkin gösterir", () => {
@@ -29,11 +35,12 @@ describe("yönetim menüsü", () => {
   });
 
   it("hazır olmayan bölümde hiçbir madde etkin olmaz", () => {
-    expect(findActiveHref("/admin/products")).toBeNull();
+    expect(findActiveHref("/admin/import")).toBeNull();
   });
 
   it("kategori alt sayfalarında kategoriler maddesini etkin sayar", () => {
     expect(findActiveHref("/admin/categories/new")).toBe("/admin/categories");
     expect(findActiveHref("/admin/brands/abc-123")).toBe("/admin/brands");
+    expect(findActiveHref("/admin/products/new")).toBe("/admin/products");
   });
 });

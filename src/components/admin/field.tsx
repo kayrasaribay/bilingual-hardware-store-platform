@@ -76,8 +76,12 @@ type BaseInputProps = {
 export function TextField({
   name,
   type = "text",
+  onChange,
   ...rest
-}: BaseInputProps & { type?: "text" | "email" | "url" | "time" | "color" | "number" }) {
+}: BaseInputProps & {
+  type?: "text" | "email" | "url" | "time" | "color" | "number";
+  onChange?: React.ChangeEventHandler<HTMLInputElement>;
+}) {
   return (
     <Field {...rest}>
       {(fieldProps) => (
@@ -86,6 +90,7 @@ export function TextField({
           type={type}
           name={name}
           defaultValue={rest.defaultValue}
+          onChange={onChange}
           className={inputClassName}
         />
       )}
@@ -146,8 +151,12 @@ export function CheckboxField({
 export function SelectField({
   name,
   options,
+  onChange,
   ...rest
-}: BaseInputProps & { options: { value: string; label: string }[] }) {
+}: BaseInputProps & {
+  options: { value: string; label: string }[];
+  onChange?: React.ChangeEventHandler<HTMLSelectElement>;
+}) {
   return (
     <Field {...rest}>
       {(fieldProps) => (
@@ -155,6 +164,7 @@ export function SelectField({
           {...fieldProps}
           name={name}
           defaultValue={rest.defaultValue}
+          onChange={onChange}
           className={inputClassName}
         >
           {options.map((option) => (
