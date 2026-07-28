@@ -1,28 +1,63 @@
 import type { Locale } from "@/generated/prisma/client";
 
+import { type LocaleCode } from "./i18n/locales";
+
 /**
  * Halka açık adres yapısı (şartname 7.1, 7.2).
  *
- * Adresler tek yerden üretilir. Slug değiştiğinde eski adresin hesaplanması
- * ve Aşama 7'de sayfaların bu yapıyı kullanması buna bağlıdır.
+ * Adresler tek yerden üretilir. Uygulamanın içindeki klasör adları dilden
+ * bağımsızdır (`catalog`, `brands`, …); ziyaretçinin gördüğü segmentler
+ * aşağıdaki tablodan gelir ve `next.config.ts` içindeki yönlendirmelerle
+ * eşleştirilir.
  */
-const SEGMENTS: Record<Locale, { locale: string; products: string; brands: string }> = {
-  TR: { locale: "tr", products: "urunler", brands: "markalar" },
-  EN: { locale: "en", products: "products", brands: "brands" },
-};
+export const PUBLIC_SEGMENTS = {
+  tr: { catalog: "urunler", brands: "markalar", about: "hakkimizda", contact: "iletisim" },
+  en: { catalog: "products", brands: "brands", about: "about", contact: "contact" },
+} as const;
 
-export function categoryPath(locale: Locale, categorySlug: string): string {
-  const segments = SEGMENTS[locale];
+/** Uygulama içindeki klasör adları. */
+export const INTERNAL_SEGMENTS = ["catalog", "brands", "about", "contact"] as const;
 
-  return `/${segments.locale}/${segments.products}/${categorySlug}`;
+export type InternalSegment = (typeof INTERNAL_SEGMENTS)[number];
+
+function localeCode(locale: Locale | LocaleCode): LocaleCode {
+  return locale === "TR" || locale === "tr" ? "tr" : "en";
 }
 
-export function productPath(locale: Locale, categorySlug: string, productSlug: string): string {
+export function homePath(locale: Locale | LocaleCode): string {
+  return `/${localeCode(locale)}`;
+}
+
+export function sectionPath(locale: Locale | LocaleCode, segment: InternalSegment): string {
+  const code = localeCode(locale);
+
+  return `/${code}/${PUBLIC_SEGMENTS[code][segment]}`;
+}
+
+export function catalogPath(locale: Locale | LocaleCode): string {
+  return sectionPath(locale, "catalog");
+}
+
+export function categoryPath(locale: Locale | LocaleCode, categorySlug: string): string {
+  return `${catalogPath(locale)}/${categorySlug}`;
+}
+
+export function productPath(
+  locale: Locale | LocaleCode,
+  categorySlug: string,
+  productSlug: string,
+): string {
   return `${categoryPath(locale, categorySlug)}/${productSlug}`;
 }
 
-export function brandsPath(locale: Locale): string {
-  const segments = SEGMENTS[locale];
+export function brandsPath(locale: Locale | LocaleCode): string {
+  return sectionPath(locale, "brands");
+}
 
-  return `/${segments.locale}/${segments.brands}`;
+export function aboutPath(locale: Locale | LocaleCode): string {
+  return sectionPath(locale, "about");
+}
+
+export function contactPath(locale: Locale | LocaleCode): string {
+  return sectionPath(locale, "contact");
 }

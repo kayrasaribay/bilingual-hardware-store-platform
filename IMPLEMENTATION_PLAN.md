@@ -310,7 +310,50 @@ Testler: 58 yeni test (toplam 171) ve tarayıcıda 56 kontrollük doğrulama.
 - **Bağımlılık:** Aşama 6
 - **Tamamlanma kriterleri:** TR/EN URL'ler çalışıyor, kataloğa girilip ürün
   detayına ulaşılabiliyor, hiçbir yerde fiyat görünmüyor.
-- **Durum:** Bekliyor
+- **Durum:** Tamamlandı
+
+### Aşama 7 — teslim edilenler
+
+Altyapı:
+
+- `src/lib/i18n/locales.ts` ve `dictionaries.ts`: dil kodları, TR/EN arayüz
+  sözlükleri. Sözlük istemci bileşenlerine de geçtiği için yalnızca düz metin
+  içerir.
+- `src/lib/routes.ts`: halka açık adresler tek yerden üretilir.
+  `next.config.ts` içindeki yeniden yazma kuralları `/tr/urunler` ve
+  `/en/products` gibi dile özgü segmentleri klasör adlarına bağlar.
+- `src/server/public/catalog.ts`: ziyaretçiye açık sorgular; yalnızca yayında
+  ve aktif kayıtlar döner.
+
+Sayfalar: ana sayfa, katalog, kategori, ürün detayı, markalar, hakkımızda,
+iletişim — hepsi iki dilde. Kök adres varsayılan dile yönlendirilir.
+
+Bileşenler: üst bilgi (mobil çekmece + dil seçici), alt bilgi, ekmek kırıntısı,
+ürün kartı, katalog filtreleri, ürün galerisi, sabit mobil iletişim çubuğu.
+`Pagination` ve `StatusBadge` ortak klasöre taşındı ve dil parametresi aldı.
+
+Testler: 38 yeni test (toplam 209) ve tarayıcıda 68 kontrol.
+
+### Aşama 7 — eklenmeyen bölümler ve gerekçeleri
+
+Şartname 9.1'deki iki bölüm veri modelinde karşılık gelen alan bulunmadığı
+için eklenmedi; yeni veritabanı alanı eklemek yerine raporlandı:
+
+- **"Neden bizi tercih etmelisiniz"** (şartname 9.1): metin alanı yok.
+- **Mağaza fotoğrafları** (şartname 9.1, 9.6): galeri modeli yok.
+- **Ana tanıtım görseli** (şartname 9.2): `SiteSettings` içinde hero görseli
+  alanı yok. Başlık, açıklama ve buton metinleri mevcut alanlardan geliyor;
+  buton hedefleri şartname 9.2'deki varsayılan eylemlerdir.
+
+Sonraki aşamalara bırakılanlar:
+
+- Şablonlu WhatsApp mesajı ve miktar alanı: **Aşama 8** (şartname 12, 11.6).
+  Bu aşamada üst bilgi, ürün sayfası ve mobil çubuk yalnızca sade
+  `wa.me` bağlantısı kullanıyor.
+- Genel iletişim formu (şartname 15.1): **Aşama 9**.
+- Canonical, hreflang etiketleri, dil tercihi çerezi ve dahili klasör
+  adlarının (`/tr/catalog`) yönlendirilmesi: **Aşama 11** (şartname 24.1).
+- Görsel optimizasyonu ve `next/image` kullanımı: **Aşama 11** (şartname 23.3).
 
 ## Aşama 8 — WhatsApp ve iletişim akışları
 

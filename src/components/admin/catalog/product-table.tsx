@@ -5,7 +5,7 @@ import { useActionState, useState } from "react";
 
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { initialFormState } from "@/components/admin/form-section";
-import { StatusBadge } from "@/components/admin/status-badge";
+import { StatusBadge } from "@/components/status-badge";
 import {
   PUBLICATION_STATUS_LABELS,
   SALES_UNIT_LABELS,

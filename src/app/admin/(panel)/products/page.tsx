@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { EmptyState } from "@/components/admin/empty-state";
 import { PageHeader } from "@/components/admin/page-header";
-import { Pagination } from "@/components/admin/pagination";
+import { Pagination } from "@/components/pagination";
 import { StatusBanner } from "@/components/admin/status-banner";
 import { ProductFiltersBar } from "@/components/admin/catalog/product-filters";
 import { ProductTable } from "@/components/admin/catalog/product-table";
@@ -148,7 +148,10 @@ export default async function ProductsPage({
           <Pagination
             page={result.page}
             pageCount={result.pageCount}
-            total={result.total}
+            label="Sayfalama"
+            summary={`Toplam ${result.total} kayıt · Sayfa ${result.page} / ${result.pageCount}`}
+            previousLabel="Önceki"
+            nextLabel="Sonraki"
             hrefFor={(page) => buildHref(params, page)}
           />
         </>

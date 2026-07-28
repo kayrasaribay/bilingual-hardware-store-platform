@@ -7,24 +7,31 @@ import Link from "next/link";
 type PaginationProps = {
   page: number;
   pageCount: number;
-  total: number;
+  /** Sayfa dışında gösterilecek özet metin (dile göre değişir). */
+  summary: string;
+  previousLabel: string;
+  nextLabel: string;
+  label: string;
   /** Verilen sayfa için adres üretir. */
   hrefFor: (page: number) => string;
 };
 
-export function Pagination({ page, pageCount, total, hrefFor }: PaginationProps) {
+export function Pagination({
+  page,
+  pageCount,
+  summary,
+  previousLabel,
+  nextLabel,
+  label,
+  hrefFor,
+}: PaginationProps) {
   if (pageCount <= 1) {
-    return <p className="text-sm text-foreground-muted">Toplam {total} kayıt.</p>;
+    return <p className="text-sm text-foreground-muted">{summary}</p>;
   }
 
   return (
-    <nav
-      aria-label="Sayfalama"
-      className="flex flex-wrap items-center justify-between gap-3 text-sm"
-    >
-      <p className="text-foreground-muted">
-        Toplam {total} kayıt · Sayfa {page} / {pageCount}
-      </p>
+    <nav aria-label={label} className="flex flex-wrap items-center justify-between gap-3 text-sm">
+      <p className="text-foreground-muted">{summary}</p>
 
       <div className="flex items-center gap-2">
         {page > 1 ? (
@@ -33,14 +40,14 @@ export function Pagination({ page, pageCount, total, hrefFor }: PaginationProps)
             rel="prev"
             className="rounded border border-border px-3 py-1.5"
           >
-            Önceki
+            {previousLabel}
           </Link>
         ) : (
           <span
             aria-disabled="true"
             className="rounded border border-border px-3 py-1.5 opacity-40"
           >
-            Önceki
+            {previousLabel}
           </span>
         )}
 
@@ -50,14 +57,14 @@ export function Pagination({ page, pageCount, total, hrefFor }: PaginationProps)
             rel="next"
             className="rounded border border-border px-3 py-1.5"
           >
-            Sonraki
+            {nextLabel}
           </Link>
         ) : (
           <span
             aria-disabled="true"
             className="rounded border border-border px-3 py-1.5 opacity-40"
           >
-            Sonraki
+            {nextLabel}
           </span>
         )}
       </div>

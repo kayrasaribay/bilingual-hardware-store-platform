@@ -1,13 +1,12 @@
+import { redirect } from "next/navigation";
+
+import { DEFAULT_LOCALE } from "@/lib/i18n/locales";
+import { homePath } from "@/lib/routes";
+
 /**
- * Geçici ana sayfa. İçerik ve tasarım Aşama 7'de eklenecektir.
+ * Kök adres varsayılan dile yönlendirilir (şartname 7.1).
+ * Tarayıcı diline göre seçim Aşama 11'deki dil tercihi çalışmasına bırakıldı.
  */
-export default function HomePage() {
-  return (
-    <main className="mx-auto max-w-2xl p-8">
-      <h1 className="text-2xl font-semibold">Ürün Kataloğu</h1>
-      <p className="mt-2 text-foreground-muted">
-        Proje kurulumu tamamlandı. Sayfa içerikleri sonraki aşamalarda eklenecektir.
-      </p>
-    </main>
-  );
+export default function RootPage() {
+  redirect(homePath(DEFAULT_LOCALE));
 }
