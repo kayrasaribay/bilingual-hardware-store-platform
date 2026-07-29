@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+import { requireAdminForApi } from "@/server/auth/api-guard";
+
 import { readInquiryFilters, type SearchParams } from "@/server/inquiries/filters";
 import { exportInquiriesCsv } from "@/server/inquiries/service";
 
@@ -11,6 +13,12 @@ import { exportInquiriesCsv } from "@/server/inquiries/service";
  * önbelleğe alınmaz.
  */
 export async function GET(request: Request) {
+  const guard = await requireAdminForApi();
+
+  if ("response" in guard) {
+    return guard.response;
+  }
+
   const url = new URL(request.url);
 
   const params: SearchParams = {};

@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+import { requireAdminForApi } from "@/server/auth/api-guard";
+
 import { toCsv } from "@/server/import/spreadsheet";
 import { buildImportReportRows } from "@/server/import/service";
 
@@ -10,6 +12,12 @@ import { buildImportReportRows } from "@/server/import/service";
  * Yetkilendirme servis katmanında doğrulanır (şartname 27.3).
  */
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
+  const guard = await requireAdminForApi();
+
+  if ("response" in guard) {
+    return guard.response;
+  }
+
   const { id } = await context.params;
 
   const rows = await buildImportReportRows(id);

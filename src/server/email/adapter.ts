@@ -1,6 +1,8 @@
 import { env } from "@/lib/env";
 import { singleLine } from "@/lib/html";
 
+import { createSmtpAdapter } from "./smtp";
+
 /**
  * E-posta adaptörü (şartname 31.2).
  *
@@ -61,9 +63,9 @@ let adapter: EmailAdapter | null = null;
 /**
  * Yapılandırılmış adaptörü döndürür; sağlayıcı kapalıysa `null`.
  *
- * SMTP sağlayıcısı bu sürümde uygulanmamıştır. Sessizce başka bir adaptöre
- * düşmek "gönderildi" izlenimi yaratacağı için açık hata verilir; hata talep
- * kaydını etkilemez, yalnızca bildirim durumuna yazılır (şartname 31.3).
+ * Yapılandırma eksikse sessizce başka bir adaptöre düşülmez: bu "gönderildi"
+ * izlenimi yaratırdı. Hata talep kaydını etkilemez, yalnızca bildirim
+ * durumuna yazılır (şartname 31.3).
  */
 export function getEmailAdapter(): EmailAdapter | null {
   // Testlerin yerleştirdiği adaptör her zaman önceliklidir.
@@ -80,10 +82,9 @@ export function getEmailAdapter(): EmailAdapter | null {
     return adapter;
   }
 
-  throw new Error(
-    `EMAIL_PROVIDER="${env.EMAIL_PROVIDER}" için adaptör bulunmuyor. ` +
-      'Şu anda yalnızca "none" ve "memory" desteklenmektedir.',
-  );
+  adapter = createSmtpAdapter();
+
+  return adapter;
 }
 
 /** Testlerin adaptörü değiştirebilmesi için. */

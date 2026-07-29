@@ -3,12 +3,14 @@ import path from "node:path";
 
 import { env } from "@/lib/env";
 
+import { createS3Adapter } from "./s3";
+
 /**
  * Depolama adaptörü (şartname 23.1, 34.2).
  *
- * İş mantığı tek bir sağlayıcıya bağlı değildir. Geliştirmede yerel disk
- * kullanılır; üretimde S3 uyumlu nesne depolama eklenecektir. Sağlayıcı
- * değiştiğinde yalnızca bu dosyaya yeni bir adaptör eklenir.
+ * İş mantığı tek bir sağlayıcıya bağlı değildir: geliştirmede yerel disk,
+ * üretimde S3 uyumlu nesne depolama kullanılır. Sağlayıcı `STORAGE_PROVIDER`
+ * ile seçilir; yeni bir sağlayıcı yalnızca bu arayüzü uygulayarak eklenir.
  */
 export type StorageAdapter = {
   readonly name: string;
@@ -60,10 +62,14 @@ export function getStorageAdapter(): StorageAdapter {
     return adapter;
   }
 
-  // Üretim sağlayıcısı henüz uygulanmadı; sessizce yerel diske düşmek
-  // yanıltıcı olurdu.
-  throw new Error(
-    `STORAGE_PROVIDER="${env.STORAGE_PROVIDER}" için adaptör bulunmuyor. ` +
-      "Şu anda yalnızca 'local' desteklenmektedir.",
-  );
+  // S3 için gerekli değişkenler `@/lib/env` içinde zorunlu kılınmıştır;
+  // eksik yapılandırmayla sessizce yerel diske düşülmez.
+  adapter = createS3Adapter();
+
+  return adapter;
+}
+
+/** Testlerin adaptörü sıfırlayabilmesi için. */
+export function resetStorageAdapter(): void {
+  adapter = null;
 }

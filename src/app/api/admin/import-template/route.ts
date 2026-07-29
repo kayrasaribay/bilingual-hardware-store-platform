@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { requireAdmin } from "@/server/auth/session";
+import { requireAdminForApi } from "@/server/auth/api-guard";
 import { buildTemplateCsv, buildTemplateXlsx } from "@/server/import/template";
 
 /**
@@ -8,7 +8,11 @@ import { buildTemplateCsv, buildTemplateXlsx } from "@/server/import/template";
  * Yetkilendirme her istekte ayrıca doğrulanır (şartname 27.3).
  */
 export async function GET(request: Request) {
-  await requireAdmin();
+  const guard = await requireAdminForApi();
+
+  if ("response" in guard) {
+    return guard.response;
+  }
 
   const format = new URL(request.url).searchParams.get("format") === "csv" ? "csv" : "xlsx";
 

@@ -46,3 +46,9 @@ src/generated/
 
 # Proje klasoru icinde bulunan ayri git deposu (yanlislikla eklenmesin)
 hardware-store-platform/
+
+# Playwright çıktıları
+test-results/
+playwright-report/
+blob-report/
+.playwright-mcp/

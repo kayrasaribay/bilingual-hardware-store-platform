@@ -122,6 +122,14 @@ export function middleware(request: NextRequest): NextResponse {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
 
+  // Sayfa dışı bileşenler (404, hata sayfaları) dinamik parametreyi okuyamaz;
+  // isteğin dili başlıkla taşınır (şartname 32.2).
+  const pathLocale = pathname.split("/")[1];
+
+  if (pathLocale !== undefined && isLocaleCode(pathLocale)) {
+    requestHeaders.set("x-locale", pathLocale);
+  }
+
   const response = withHeaders(NextResponse.next({ request: { headers: requestHeaders } }));
 
   // Ziyaretçinin bulunduğu dil tercih olarak hatırlanır (şartname 7.1, 20.5).

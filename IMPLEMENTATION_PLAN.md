@@ -758,4 +758,78 @@ null`) okuyamadığı için panelden kaydedilen form ayarları sessizce varsayı
 - **Bağımlılık:** Aşama 11
 - **Tamamlanma kriterleri:** Şartname 40'taki kabul kriterleri ve 44.3'teki
   üretim öncesi kontrol listesi karşılanıyor.
-- **Durum:** Bekliyor
+- **Durum:** Tamamlandı (kod tarafı; 44.3'teki dış ortam maddeleri yayın
+  sırasında doğrulanacak — bkz. `docs/acceptance-checklist.md`)
+
+### Aşama 12 — teslim edilenler
+
+- **SMTP adaptörü** (`src/server/email/smtp.ts`): 465'te doğrudan TLS, diğer
+  portlarda STARTTLS zorunlu, TLS 1.2 alt sınırı, sertifika doğrulaması hiçbir
+  durumda kapatılmaz. Yapılandırma yalnızca ortam değişkenlerinden gelir.
+- **S3 uyumlu depolama adaptörü** (`src/server/media/s3.ts`): PUT/GET/DELETE,
+  imzalı istekler, yol geçişi koruması. AWS S3, R2, MinIO ve B2 ile
+  `STORAGE_ENDPOINT` üzerinden çalışır. Ağır SDK yerine tek paketlik imzalama
+  kitaplığı kullanıldı.
+- **Ortam doğrulaması** (`src/lib/env.ts`): `s3` veya `smtp` seçildiğinde
+  gerekli değerler zorunludur; eksikse uygulama açılmaz ve sessizce yerel
+  diske veya sahte başarıya düşmez.
+- **Hata sayfaları**: kök ve dil bazlı 404, halka açık 500, global hata,
+  panel hata ve yüklenme durumları, panel "kayıt bulunamadı". Panel hatası
+  yığın izi yerine ne olduğunu, verinin kaydedilip kaydedilmediğini ve istek
+  kimliğini gösterir (şartname 32.3).
+- **403 davranışı**: `/api/admin/*` uçları oturumsuz istekte giriş sayfasına
+  yönlendirmek yerine `403 FORBIDDEN` JSON döner (şartname 29.4).
+- **Hata izleme** (`src/lib/error-reporting.ts`): sağlayıcıdan bağımsız
+  entegrasyon noktası; varsayılanı günlüğe yazmaktır (şartname 32.4).
+- **E2E altyapısı**: Playwright, ayrı `E2E_DATABASE_URL` veritabanı,
+  `npm run e2e:setup` hazırlığı ve üretim derlemesine karşı çalışan 15 test.
+- **CI** (`.github/workflows/ci.yml`): format, lint, typecheck, prisma validate,
+  test ve build; ayrı bir işte E2E.
+- **Belgeler**: `README.md`, `docs/deployment.md`, `docs/backup-restore.md`,
+  `docs/admin-guide.md`, `docs/acceptance-checklist.md` ve
+  `docs/ornek-dosyalar/` (şablon + örnek CSV/XLSX).
+
+### Aşama 12 — düzeltilen gerçek hatalar
+
+- **Boş 404 sayfası:** Aşama 11'de kök yerleşim veri beklemeye başlamıştı;
+  yanıt akışı sayfa çözülmeden başladığı için `notFound()` sonrasında ziyaretçi
+  boş sayfa görüyordu. Yerleşim veri beklemeyecek biçimde düzeltildi.
+- **Hata sayfalarında dil:** 404 her zaman Türkçe gösteriliyordu. Ara katman
+  isteğin dilini `x-locale` başlığıyla taşıyor; İngilizce adreste İngilizce
+  sayfa gösteriliyor ve 500 sayfasının düğme metni de sözlükten geliyor.
+
+### Aşama 12 — test sonuçları
+
+- Birim ve entegrasyon: **540 test geçiyor** (Aşama 11 sonunda 512; 28 yeni).
+  Yeni dosyalar: `tests/unit/adapters.test.ts` (23),
+  `tests/integration/api-guard.test.ts` (5).
+- Uçtan uca: **15 test geçiyor** (Chromium, üretim derlemesine karşı) —
+  ana sayfa → kategori → ürün → WhatsApp mesajı; toplu alım formu → dosya →
+  gönderim → panelde kayıt; yetkisiz panel ve API erişimi; admin giriş → ürün
+  oluşturma → yayınlama doğrulaması → halka açık sayfada doğrulama; içe aktarma
+  önizleme → onay → tekrar kayıt davranışı; şablon indirme; TR/EN dil değişimi;
+  canonical/hreflang; eski adres yönlendirmesi; dile uygun 404; sitemap/robots;
+  işlem kayıtları; 375px mobil görünümde 0px yatay taşma.
+- Firefox ve WebKit projeleri yapılandırıldı; yerelde yalnızca Chromium kurulu
+  olduğu için `npm run test:e2e:all` bu turda çalıştırılmadı.
+
+### Aşama 12 — production ortamında bekleyenler
+
+Kod tarafı hazırdır; aşağıdakiler dış ortam gerektirir ve tamamlanmış
+sayılmamaktadır (`docs/acceptance-checklist.md`):
+
+- Alan adı ve HTTPS sertifikası
+- Gerçek SMTP hesabı ve alıcıya ulaşan bildirim
+- Gerçek S3 uyumlu hesap ve kova
+- Yedeklemenin etkinleştirilmesi ve bir kez geri yükleme denemesi
+- Hata izleme sağlayıcısının bağlanması (`ERROR_MONITORING_DSN`)
+- Firma bilgilerinin girilmesi, örnek içeriğin kaldırılması, harita ve WhatsApp
+  bağlantılarının canlıda denenmesi
+
+### Aşama 12 — bilinen durum
+
+- `npm audit`: 3 yüksek uyarı (`postcss`, `sharp` — `next` üzerinden) sürüyor.
+  `next@16.2.12` bu dalın son sürümü olduğu için güvenli yükseltme yoktur;
+  `npm audit fix --force` Next.js'i 9.3.3'e düşüreceği için uygulanmadı.
+- Geliştirme sunucusunda 404 gövdesi akış nedeniyle geç görünür; üretim
+  derlemesinde doğru çalışır. E2E bu yüzden üretim derlemesine karşı koşar.

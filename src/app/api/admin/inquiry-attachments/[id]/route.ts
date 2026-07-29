@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+import { requireAdminForApi } from "@/server/auth/api-guard";
+
 import { getAttachmentForDownload } from "@/server/inquiries/service";
 
 /**
@@ -10,6 +12,12 @@ import { getAttachmentForDownload } from "@/server/inquiries/service";
  * (şartname 27.3). Oturumu olmayan istek giriş sayfasına yönlendirilir.
  */
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
+  const guard = await requireAdminForApi();
+
+  if ("response" in guard) {
+    return guard.response;
+  }
+
   const { id } = await context.params;
 
   const attachment = await getAttachmentForDownload(id);

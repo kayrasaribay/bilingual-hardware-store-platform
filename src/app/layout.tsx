@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "@/styles/globals.css";
 
 import { env } from "@/lib/env";
+import { DEFAULT_LOCALE } from "@/lib/i18n/locales";
 import { siteVerificationCodesSchema } from "@/server/settings/schemas";
 import { verificationMetadata } from "@/server/seo/metadata";
 import { getSiteSettings } from "@/server/settings/service";
@@ -29,12 +30,18 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const settings = await getSiteSettings();
-  const defaultLocale = settings.defaultLocale === "EN" ? "en" : "tr";
-
+/**
+ * Kök yerleşim veri beklemez.
+ *
+ * Yerleşim gövdesinde veritabanı beklenirse yanıt akışı sayfa çözülmeden
+ * başlar; `notFound()` sonradan fırlatıldığında Next hata sayfasını belgeye
+ * yerleştiremez ve ziyaretçi boş bir 404 görür. Bu yüzden `lang` değeri
+ * varsayılan dilden gelir; sayfaya özgü dil `SiteShell` ve hata sayfaları
+ * tarafından ayrıca verilir (şartname 25, 32.2).
+ */
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang={defaultLocale}>
+    <html lang={DEFAULT_LOCALE}>
       <body>{children}</body>
     </html>
   );

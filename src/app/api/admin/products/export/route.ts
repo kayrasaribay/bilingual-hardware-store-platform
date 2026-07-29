@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+import { requireAdminForApi } from "@/server/auth/api-guard";
+
 import { buildExportCsv, buildExportXlsx, type ExportScope } from "@/server/export/service";
 import { PUBLICATION_STATUSES, STOCK_STATUSES } from "@/server/products/schemas";
 import { PRODUCT_SORTS, type ProductSort } from "@/server/products/constants";
@@ -16,6 +18,12 @@ function oneOf<T extends string>(value: string, allowed: readonly T[]): T | null
 }
 
 export async function GET(request: Request) {
+  const guard = await requireAdminForApi();
+
+  if ("response" in guard) {
+    return guard.response;
+  }
+
   const params = new URL(request.url).searchParams;
   const format = params.get("bicim") === "csv" ? "csv" : "xlsx";
 
