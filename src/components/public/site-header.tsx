@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 
@@ -58,11 +59,14 @@ export function SiteHeader({
       <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
         <Link href={`/${locale}`} className="flex min-w-0 items-center gap-2">
           {logoMediaId ? (
-            // Görseller kimliğe göre sunulur; depolama anahtarı dışarı verilmez.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            /* Logo her sayfanın ilk görünümündedir; öncelikli yüklenir.
+               Sabit yükseklik sayfa kaymasını engeller (şartname 26.2). */
+            <Image
               src={`/api/media/${logoMediaId}`}
               alt={companyName}
+              width={128}
+              height={36}
+              priority
               className="h-9 w-auto max-w-32 object-contain"
             />
           ) : (

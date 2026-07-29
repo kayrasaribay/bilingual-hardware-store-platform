@@ -410,6 +410,11 @@ export async function findCategoryBySlug(
   slug: string;
   parentSlug: string | null;
   alternateSlug: string | null;
+  /** Kategori SEO alanları (şartname 24.6). */
+  shortDescription: string;
+  seoTitle: string;
+  seoDescription: string;
+  imageMediaId: string | null;
 } | null> {
   const other: Locale = locale === "TR" ? "EN" : "TR";
 
@@ -430,6 +435,10 @@ export async function findCategoryBySlug(
     slug: current?.slug ?? "",
     parentSlug: parent?.slug ?? null,
     alternateSlug: category.translations.find((item) => item.locale === other)?.slug ?? null,
+    shortDescription: current?.shortDescription ?? "",
+    seoTitle: current?.seoTitle ?? "",
+    seoDescription: current?.seoDescription ?? "",
+    imageMediaId: category.imageMediaId,
   };
 }
 

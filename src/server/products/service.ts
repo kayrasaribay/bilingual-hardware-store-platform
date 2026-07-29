@@ -8,6 +8,7 @@ import type {
 import { prisma } from "@/lib/db/client";
 import { productPath } from "@/lib/routes";
 import { slugify } from "@/lib/slug";
+import { recordAudit } from "@/server/audit/service";
 import { requireAdmin } from "@/server/auth/session";
 import { recordPathChanges } from "@/server/redirects/service";
 import { RuleError } from "@/server/rule-error";
@@ -268,6 +269,14 @@ export async function createProduct(input: ProductInput): Promise<string> {
     return created;
   });
 
+  await recordAudit({
+    action: "product.create",
+    entityType: "Product",
+    entityId: product.id,
+    entityLabel: input.nameTr,
+    after: auditProduct(input),
+  });
+
   return product.id;
 }
 
@@ -342,6 +351,19 @@ export async function updateProduct(id: string, input: ProductInput): Promise<vo
       data: specificationData(input).map((row) => ({ ...row, productId: id })),
     });
   });
+
+  await recordAudit({
+    // Yayına alma ayrı bir işlem olarak kaydedilir (şartname 27.7).
+    action:
+      existing.publicationStatus !== "PUBLISHED" && input.publicationStatus === "PUBLISHED"
+        ? "product.publish"
+        : "product.update",
+    entityType: "Product",
+    entityId: id,
+    entityLabel: input.nameTr,
+    before: { publicationStatus: existing.publicationStatus },
+    after: auditProduct(input),
+  });
 }
 
 /** Arşivleme, ürünlerde varsayılan "kaldırma" davranışıdır (şartname 41.3). */
@@ -358,6 +380,8 @@ export async function archiveProduct(id: string): Promise<void> {
     where: { id },
     data: { publicationStatus: "ARCHIVED", isActive: false, archivedAt: new Date() },
   });
+
+  await recordAudit({ action: "product.archive", entityType: "Product", entityId: id });
 }
 
 /**
@@ -375,6 +399,8 @@ export async function deleteProduct(id: string): Promise<void> {
   }
 
   await prisma.product.delete({ where: { id } });
+
+  await recordAudit({ action: "product.delete", entityType: "Product", entityId: id });
 }
 
 /** Ürünü kopyalar; kopya her zaman taslak olur (şartname 18.4). */
@@ -446,11 +472,23 @@ export async function applyBulkAction(
       });
     }
 
+    await recordAudit({
+      action: "product.publish",
+      entityType: "Product",
+      after: { islem: action, degisen: publishable.length },
+    });
+
     return { changed: publishable.length, skipped: productIds.length - publishable.length };
   }
 
   const data = bulkUpdateData(action);
   const result = await prisma.product.updateMany({ where: { id: { in: productIds } }, data });
+
+  await recordAudit({
+    action: "product.bulk",
+    entityType: "Product",
+    after: { islem: action, degisen: result.count },
+  });
 
   return { changed: result.count, skipped: productIds.length - result.count };
 }
@@ -475,6 +513,25 @@ function bulkUpdateData(
 }
 
 // --- Yardımcılar -------------------------------------------------------------
+
+/** İşlem kaydına yazılan ürün özeti; tüm alanlar değil, anlamlı olanlar. */
+function auditProduct(input: ProductInput) {
+  return {
+    nameTr: input.nameTr,
+    nameEn: input.nameEn,
+    slugTr: input.slugTr,
+    slugEn: input.slugEn,
+    sku: input.sku,
+    externalId: input.externalId,
+    categoryId: input.categoryId,
+    brandId: input.brandId,
+    stockStatus: input.stockStatus,
+    salesUnit: input.salesUnit,
+    publicationStatus: input.publicationStatus,
+    isActive: input.isActive,
+    isFeatured: input.isFeatured,
+  };
+}
 
 function translated<T extends { locale: Locale }>(items: T[], locale: Locale): T | undefined {
   return items.find((item) => item.locale === locale);

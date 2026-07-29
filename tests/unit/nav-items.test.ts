@@ -22,6 +22,7 @@ describe("yönetim menüsü", () => {
       "/admin/import",
       "/admin/export",
       "/admin/settings",
+      "/admin/audit-logs",
     ]);
   });
 

@@ -1,5 +1,6 @@
 import type { Locale } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db/client";
+import { recordAudit } from "@/server/audit/service";
 import { requireAdmin } from "@/server/auth/session";
 import { RuleError } from "@/server/rule-error";
 
@@ -87,6 +88,14 @@ export async function createBrand(input: BrandInput): Promise<string> {
     select: { id: true },
   });
 
+  await recordAudit({
+    action: "brand.create",
+    entityType: "Brand",
+    entityId: brand.id,
+    entityLabel: input.name,
+    after: { name: input.name, slug: input.slug, isActive: input.isActive },
+  });
+
   return brand.id;
 }
 
@@ -124,6 +133,14 @@ export async function updateBrand(id: string, input: BrandInput): Promise<void> 
       });
     }
   });
+
+  await recordAudit({
+    action: "brand.update",
+    entityType: "Brand",
+    entityId: id,
+    entityLabel: input.name,
+    after: { name: input.name, slug: input.slug, isActive: input.isActive },
+  });
 }
 
 export async function deleteBrand(id: string): Promise<void> {
@@ -146,6 +163,8 @@ export async function deleteBrand(id: string): Promise<void> {
   }
 
   await prisma.brand.delete({ where: { id } });
+
+  await recordAudit({ action: "brand.delete", entityType: "Brand", entityId: id });
 }
 
 /**
@@ -168,6 +187,12 @@ export async function reorderBrands(orderedIds: string[]): Promise<void> {
       prisma.brand.update({ where: { id }, data: { sortOrder: index } }),
     ),
   );
+
+  await recordAudit({
+    action: "brand.reorder",
+    entityType: "Brand",
+    after: { adet: orderedIds.length },
+  });
 }
 
 async function assertSlugAvailable(slug: string, id: string | null): Promise<void> {

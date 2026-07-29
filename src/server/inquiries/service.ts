@@ -4,6 +4,7 @@ import type { Inquiry, InquiryStatus, InquiryType, Prisma } from "@/generated/pr
 import { prisma } from "@/lib/db/client";
 import { toFieldErrors } from "@/lib/validation/field-errors";
 import { toPrismaLocale, type LocaleCode } from "@/lib/i18n/locales";
+import { recordAudit } from "@/server/audit/service";
 import { requireAdmin } from "@/server/auth/session";
 import { sendEmail, type EmailResult } from "@/server/email/service";
 import { getStorageAdapter } from "@/server/media/storage";
@@ -447,6 +448,14 @@ export async function changeInquiryStatus(id: string, input: unknown): Promise<I
     }),
   ]);
 
+  await recordAudit({
+    action: "inquiry.status_change",
+    entityType: "Inquiry",
+    entityId: id,
+    before: { status: inquiry.status },
+    after: { status: parsed.data.toStatus },
+  });
+
   return parsed.data.toStatus;
 }
 
@@ -487,6 +496,12 @@ export async function setInquiryArchived(id: string, archived: boolean): Promise
   await prisma.inquiry.update({
     where: { id },
     data: { archivedAt: archived ? new Date() : null },
+  });
+
+  await recordAudit({
+    action: archived ? "inquiry.archive" : "inquiry.restore",
+    entityType: "Inquiry",
+    entityId: id,
   });
 }
 
@@ -592,6 +607,12 @@ export async function exportInquiriesCsv(filters: InquiryFilters): Promise<strin
     where: buildWhere(filters),
     orderBy: buildOrderBy(filters.sort),
     take: 5000,
+  });
+
+  await recordAudit({
+    action: "export.inquiries",
+    entityType: "Inquiry",
+    after: { adet: rows.length },
   });
 
   const lines = [CSV_COLUMNS.map(csvCell).join(",")];

@@ -42,6 +42,34 @@ function localeCode(locale: Locale | LocaleCode): LocaleCode {
   return locale === "TR" || locale === "tr" ? "tr" : "en";
 }
 
+/**
+ * Uygulama içi klasör adı kullanılan adresi herkese açık adrese çevirir
+ * (şartname 7.2): `/tr/catalog/tesisat` → `/tr/urunler/tesisat`.
+ *
+ * Adres zaten herkese açık biçimdeyse veya tanınmıyorsa `null` döner; böylece
+ * gereksiz yönlendirme üretilmez.
+ */
+export function publicPathFor(pathname: string): string | null {
+  const segments = pathname.split("/").filter((part) => part !== "");
+  const [locale, segment, ...rest] = segments;
+
+  if (locale === undefined || (locale !== "tr" && locale !== "en") || segment === undefined) {
+    return null;
+  }
+
+  if (!(INTERNAL_SEGMENTS as readonly string[]).includes(segment)) {
+    return null;
+  }
+
+  const publicSegment = PUBLIC_SEGMENTS[locale][segment as InternalSegment];
+
+  if (publicSegment === segment) {
+    return null;
+  }
+
+  return `/${[locale, publicSegment, ...rest].join("/")}`;
+}
+
 export function homePath(locale: Locale | LocaleCode): string {
   return `/${localeCode(locale)}`;
 }

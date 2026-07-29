@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Breadcrumb } from "@/components/public/breadcrumb";
 import { SiteShell } from "@/components/public/site-shell";
 import { getDictionary } from "@/lib/i18n/dictionaries";
+import { buildPublicMetadata } from "@/server/seo/metadata";
 import { isLocaleCode, otherLocale } from "@/lib/i18n/locales";
 import { aboutPath, homePath } from "@/lib/routes";
 import { getSiteSettingsView } from "@/server/settings/service";
@@ -12,7 +13,16 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
 
-  return isLocaleCode(locale) ? { title: getDictionary(locale).about.title } : {};
+  if (!isLocaleCode(locale)) {
+    return {};
+  }
+
+  return buildPublicMetadata({
+    locale,
+    path: aboutPath(locale),
+    alternatePath: aboutPath(otherLocale(locale)),
+    title: getDictionary(locale).about.title,
+  });
 }
 
 /**

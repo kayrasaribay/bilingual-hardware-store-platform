@@ -29,3 +29,28 @@ export function toPrismaLocale(code: LocaleCode): Locale {
 export function otherLocale(code: LocaleCode): LocaleCode {
   return code === "tr" ? "en" : "tr";
 }
+
+/**
+ * Ziyaretçinin dilini seçer (şartname 7.1).
+ *
+ * Sıra: kayıtlı tercih çerezi → tarayıcının `Accept-Language` başlığı →
+ * varsayılan dil. Tanınmayan değerler yok sayılır.
+ */
+export function resolvePreferredLocale(
+  cookieValue: string | null | undefined,
+  acceptLanguage: string | null | undefined,
+): LocaleCode {
+  if (cookieValue !== null && cookieValue !== undefined && isLocaleCode(cookieValue)) {
+    return cookieValue;
+  }
+
+  for (const part of (acceptLanguage ?? "").split(",")) {
+    const code = part.trim().slice(0, 2).toLowerCase();
+
+    if (isLocaleCode(code)) {
+      return code;
+    }
+  }
+
+  return DEFAULT_LOCALE;
+}

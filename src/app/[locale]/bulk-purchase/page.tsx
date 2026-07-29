@@ -5,6 +5,7 @@ import { Breadcrumb } from "@/components/public/breadcrumb";
 import { InquirySection } from "@/components/public/inquiry-section";
 import { SiteShell } from "@/components/public/site-shell";
 import { getDictionary } from "@/lib/i18n/dictionaries";
+import { buildPublicMetadata } from "@/server/seo/metadata";
 import { isLocaleCode, otherLocale } from "@/lib/i18n/locales";
 import { bulkPurchasePath, homePath } from "@/lib/routes";
 
@@ -13,7 +14,17 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
 
-  return isLocaleCode(locale) ? { title: getDictionary(locale).forms.bulkTitle } : {};
+  if (!isLocaleCode(locale)) {
+    return {};
+  }
+
+  return buildPublicMetadata({
+    locale,
+    path: bulkPurchasePath(locale),
+    alternatePath: bulkPurchasePath(otherLocale(locale)),
+    title: getDictionary(locale).forms.bulkTitle,
+    description: getDictionary(locale).forms.bulkIntro,
+  });
 }
 
 /**

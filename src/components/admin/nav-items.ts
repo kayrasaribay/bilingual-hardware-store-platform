@@ -22,7 +22,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Medya", href: "/admin/media", available: false },
   { label: "Site Ayarları", href: "/admin/settings", available: true },
   { label: "Yönetici Kullanıcıları", href: "/admin/users", available: false },
-  { label: "İşlem Kayıtları", href: "/admin/audit-logs", available: false },
+  { label: "İşlem Kayıtları", href: "/admin/audit-logs", available: true },
   { label: "Profilim", href: "/admin/profile", available: false },
 ];
 

@@ -1,6 +1,7 @@
 import type { Locale } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db/client";
-import { categoryPath } from "@/lib/routes";
+import { categoryPath, productPath } from "@/lib/routes";
+import { recordAudit } from "@/server/audit/service";
 import { requireAdmin } from "@/server/auth/session";
 import { recordPathChanges } from "@/server/redirects/service";
 import { RuleError } from "@/server/rule-error";
@@ -132,6 +133,14 @@ export async function createCategory(input: CategoryInput): Promise<string> {
     select: { id: true },
   });
 
+  await recordAudit({
+    action: "category.create",
+    entityType: "Category",
+    entityId: category.id,
+    entityLabel: input.nameTr,
+    after: { nameTr: input.nameTr, slugTr: input.slugTr, parentId: input.parentId },
+  });
+
   return category.id;
 }
 
@@ -140,7 +149,12 @@ export async function updateCategory(id: string, input: CategoryInput): Promise<
 
   const existing = await prisma.category.findUnique({
     where: { id },
-    select: { id: true, translations: { select: { locale: true, slug: true } } },
+    select: {
+      id: true,
+      translations: { select: { locale: true, slug: true } },
+      // Kategori adresi değişince altındaki ürünlerin adresi de değişir.
+      products: { select: { translations: { select: { locale: true, slug: true } } } },
+    },
   });
 
   if (!existing) {
@@ -150,17 +164,35 @@ export async function updateCategory(id: string, input: CategoryInput): Promise<
   await assertParentAllowed(id, input.parentId);
   await assertSlugsAvailable(input, id);
 
+  const oldSlug = (locale: "TR" | "EN") =>
+    existing.translations.find((item) => item.locale === locale)?.slug ?? "";
+  const newSlug = (locale: "TR" | "EN") => (locale === "TR" ? input.slugTr : input.slugEn);
+
   await prisma.$transaction(async (tx) => {
     // Adres değişmişse eski adres yenisine yönlendirilir (şartname 20.4).
     await recordPathChanges(
       tx,
       (["TR", "EN"] as const).map((locale) => ({
-        from: categoryPath(
-          locale,
-          existing.translations.find((item) => item.locale === locale)?.slug ?? "",
-        ),
-        to: categoryPath(locale, locale === "TR" ? input.slugTr : input.slugEn),
+        from: categoryPath(locale, oldSlug(locale)),
+        to: categoryPath(locale, newSlug(locale)),
       })),
+    );
+
+    // Kategori slug'ı değiştiğinde o kategorideki tüm ürün adresleri de
+    // yönlendirilir; aksi halde eski ürün bağlantıları kırılırdı (şartname 24.7).
+    await recordPathChanges(
+      tx,
+      existing.products.flatMap((product) =>
+        (["TR", "EN"] as const).map((locale) => {
+          const productSlug =
+            product.translations.find((item) => item.locale === locale)?.slug ?? "";
+
+          return {
+            from: productPath(locale, oldSlug(locale), productSlug),
+            to: productPath(locale, newSlug(locale), productSlug),
+          };
+        }),
+      ),
     );
 
     await tx.category.update({
@@ -181,6 +213,15 @@ export async function updateCategory(id: string, input: CategoryInput): Promise<
         update: translationData(locale, input),
       });
     }
+  });
+
+  await recordAudit({
+    action: "category.update",
+    entityType: "Category",
+    entityId: id,
+    entityLabel: input.nameTr,
+    before: { slugTr: oldSlug("TR"), slugEn: oldSlug("EN") },
+    after: { nameTr: input.nameTr, slugTr: input.slugTr, isActive: input.isActive },
   });
 }
 
@@ -216,6 +257,7 @@ export async function deleteCategory(
 
   if (category._count.products === 0) {
     await prisma.category.delete({ where: { id } });
+    await recordAudit({ action: "category.delete", entityType: "Category", entityId: id });
     return;
   }
 
@@ -228,6 +270,13 @@ export async function deleteCategory(
     });
 
     await tx.category.delete({ where: { id } });
+  });
+
+  await recordAudit({
+    action: "category.delete",
+    entityType: "Category",
+    entityId: id,
+    after: { tasinanUrun: category._count.products, hedefKategori: transferToCategoryId },
   });
 }
 
@@ -298,6 +347,12 @@ export async function reorderCategories(
       prisma.category.update({ where: { id }, data: { sortOrder: index } }),
     ),
   );
+
+  await recordAudit({
+    action: "category.reorder",
+    entityType: "Category",
+    after: { ustKategori: parentId, adet: orderedIds.length },
+  });
 }
 
 /** Ürünleri taşınabilecek kategoriler: silinecek kayıt ve pasifler hariç. */

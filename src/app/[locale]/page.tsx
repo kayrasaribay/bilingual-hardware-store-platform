@@ -1,6 +1,8 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { JsonLdScript } from "@/components/public/json-ld";
 import { ProductCard } from "@/components/public/product-card";
 import { SiteShell, whatsappLink } from "@/components/public/site-shell";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -9,8 +11,29 @@ import { brandsPath, catalogPath, categoryPath, contactPath, homePath } from "@/
 import { getPublicHomepageFeatures, getPublicStorePhotos } from "@/server/homepage/service";
 import { getFeaturedProducts, getHomeCategories, getPublicBrands } from "@/server/public/catalog";
 import { getSiteSettingsView } from "@/server/settings/service";
+import { buildPublicMetadata } from "@/server/seo/metadata";
+import { buildLocalBusiness, buildWebSite } from "@/server/seo/structured-data";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+
+  if (!isLocaleCode(locale)) {
+    return {};
+  }
+
+  const { tr, en } = await getSiteSettingsView();
+  const translation = locale === "tr" ? tr : en;
+
+  return buildPublicMetadata({
+    locale,
+    path: homePath(locale),
+    alternatePath: homePath(otherLocale(locale)),
+    title: translation.defaultSeoTitle || translation.heroTitle || undefined,
+    description: translation.defaultSeoDescription || translation.heroDescription || undefined,
+  });
+}
 
 /**
  * Ana sayfa (şartname 9).
@@ -28,21 +51,26 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const dictionary = getDictionary(locale);
   const prismaLocale = toPrismaLocale(locale);
 
-  const [{ settings, tr, en }, categories, featured, brands, highlights, photos] =
-    await Promise.all([
-      getSiteSettingsView(),
-      getHomeCategories(prismaLocale),
-      getFeaturedProducts(prismaLocale),
-      getPublicBrands(prismaLocale, true),
-      getPublicHomepageFeatures(prismaLocale),
-      getPublicStorePhotos(prismaLocale),
-    ]);
+  const [settingsView, categories, featured, brands, highlights, photos] = await Promise.all([
+    getSiteSettingsView(),
+    getHomeCategories(prismaLocale),
+    getFeaturedProducts(prismaLocale),
+    getPublicBrands(prismaLocale, true),
+    getPublicHomepageFeatures(prismaLocale),
+    getPublicStorePhotos(prismaLocale),
+  ]);
 
+  const { settings, tr, en } = settingsView;
   const translation = locale === "tr" ? tr : en;
   const whatsappUrl = whatsappLink(settings.whatsappNumber);
 
   return (
     <SiteShell locale={locale} alternatePath={homePath(otherLocale(locale))}>
+      {/* Yapısal veri (şartname 24.4, 24.5). Değerler site ayarlarından gelir. */}
+      <JsonLdScript
+        data={[buildLocalBusiness(settingsView, locale), buildWebSite(settingsView, locale)]}
+      />
+
       {/* Ana tanıtım alanı (şartname 9.2) */}
       <section className="grid items-center gap-6 rounded-card border border-border bg-surface p-6 md:p-10 lg:grid-cols-2">
         <div>
@@ -77,12 +105,15 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         {/* Görsel yoksa metin tek sütunda kalır; boş kutu gösterilmez.
             Sabit oran ve boyut, yüklenirken sayfanın kaymasını engeller. */}
         {settings.heroImageMediaId ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          /* Ana sayfanın ilk görünüm görselidir; öncelikli yüklenir
+             (şartname 26.1). Sabit oran sayfa kaymasını engeller. */
+          <Image
             src={`/api/media/${settings.heroImageMediaId}`}
             alt={translation.heroImageAlt}
             width={1200}
             height={800}
+            priority
+            sizes="(min-width: 1024px) 50vw, 100vw"
             className="aspect-[3/2] w-full rounded-card border border-border object-cover"
           />
         ) : null}
@@ -105,14 +136,14 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   href={categoryPath(locale, category.slug)}
                   className="flex h-full flex-col rounded-card border border-border bg-surface hover:border-accent"
                 >
-                  <div className="flex aspect-video items-center justify-center overflow-hidden rounded-t-card bg-surface-muted">
+                  <div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-t-card bg-surface-muted">
                     {category.imageMediaId ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
+                      <Image
                         src={`/api/media/${category.imageMediaId}`}
                         alt=""
-                        loading="lazy"
-                        className="h-full w-full object-cover"
+                        fill
+                        sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+                        className="object-cover"
                       />
                     ) : null}
                   </div>
@@ -171,10 +202,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 key={brand.id}
                 className="flex h-20 items-center justify-center rounded-card border border-border bg-surface p-3"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <Image
                   src={`/api/media/${brand.logoMediaId}`}
                   alt={brand.name}
+                  width={160}
+                  height={56}
                   loading="lazy"
                   className="max-h-full max-w-full object-contain"
                 />
@@ -196,8 +228,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 className="flex gap-3 rounded-card border border-border bg-surface p-4"
               >
                 {feature.iconMediaId ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <Image
                     src={`/api/media/${feature.iconMediaId}`}
                     alt=""
                     width={40}
@@ -227,13 +258,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {photos.map((photo) => (
               <li key={photo.id}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <Image
                   src={`/api/media/${photo.mediaAssetId}`}
                   alt={photo.alt}
                   width={600}
                   height={450}
                   loading="lazy"
+                  sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
                   className="aspect-[4/3] w-full rounded-card border border-border object-cover"
                 />
               </li>

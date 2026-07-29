@@ -148,6 +148,7 @@ model AdminUser {
   inquiryStatusChanges InquiryStatusHistory[]
   inquiryNotes         InquiryInternalNote[]
   importJobs           ImportJob[]
+  auditLogs            AuditLog[]
   sessions             AdminSession[]
 }
 
@@ -647,6 +648,37 @@ model Redirect {
   createdAt       DateTime @default(now())
 
   @@index([isActive])
+}
+
+// ---------------------------------------------------------------------------
+// İşlem kayıtları (şartname 27.7, 28.19)
+// Kimin neyi ne zaman değiştirdiğini gösterir. Parola, oturum jetonu ve dosya
+// içeriği gibi hassas veriler kaydedilmez (şartname 32.1).
+// ---------------------------------------------------------------------------
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  adminUserId String?
+  /// İşlem anahtarı, örn. `product.create` (şartname 27.7).
+  action      String
+  /// Etkilenen kayıt türü, örn. `Product`.
+  entityType  String
+  entityId    String?
+  /// Kaydı tanıyabilmek için kısa açıklama (ürün adı, takip numarası…).
+  entityLabel String?
+  /// Değişiklik özeti; hassas alanlar temizlenmiş olarak saklanır.
+  beforeData  Json?
+  afterData   Json?
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  adminUser AdminUser? @relation(fields: [adminUserId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
+  @@index([adminUserId, createdAt])
+  @@index([action])
 }
 
 // ---------------------------------------------------------------------------

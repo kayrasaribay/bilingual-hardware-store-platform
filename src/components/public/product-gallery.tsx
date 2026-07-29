@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 import { useState } from "react";
 
 import type { Dictionary } from "@/lib/i18n/dictionaries";
@@ -30,13 +32,16 @@ export function ProductGallery({ dictionary, images }: ProductGalleryProps) {
 
   return (
     <div className="space-y-3">
-      <div className="flex aspect-square items-center justify-center overflow-hidden rounded-card border border-border bg-surface">
-        {/* Görseller kimliğe göre sunulur; depolama anahtarı dışarı verilmez. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+      <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-card border border-border bg-surface">
+        {/* Ürün sayfasının ilk görünümündeki görselidir; öncelikli yüklenir
+            (şartname 26.1). Depolama anahtarı dışarı verilmez. */}
+        <Image
           src={`/api/media/${active.mediaAssetId}`}
           alt={active.alt}
-          className="h-full w-full object-contain"
+          fill
+          priority
+          sizes="(min-width: 768px) 50vw, 100vw"
+          className="object-contain"
         />
       </div>
 
@@ -53,10 +58,11 @@ export function ProductGallery({ dictionary, images }: ProductGalleryProps) {
                   index === activeIndex ? "border-accent" : "border-border"
                 }`}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <Image
                   src={`/api/media/${image.mediaAssetId}`}
                   alt=""
+                  width={64}
+                  height={64}
                   loading="lazy"
                   className="h-full w-full object-contain"
                 />

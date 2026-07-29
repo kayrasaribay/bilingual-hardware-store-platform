@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/db/client";
 
+import { recordAudit } from "@/server/audit/service";
+
 import { clearFailedAttempts, isLoginBlocked, recordLoginAttempt } from "./login-attempts";
 import { hashPassword, verifyPassword } from "./password";
 import { createSession } from "./session";
@@ -66,6 +68,15 @@ export async function login(input: unknown, context: LoginContext): Promise<Logi
   if (!adminUser || !passwordMatches || !adminUser.isActive) {
     await recordLoginAttempt(attemptContext, false);
 
+    // Parola hiçbir biçimde kaydedilmez; yalnızca denenen kullanıcı adı.
+    await recordAudit({
+      action: "auth.login_failed",
+      entityType: "AdminUser",
+      entityId: adminUser?.id ?? null,
+      adminUserId: null,
+      after: { identifier: normalizedIdentifier },
+    });
+
     return {
       success: false,
       message: "Kullanıcı adı veya parola hatalı.",
@@ -81,6 +92,14 @@ export async function login(input: unknown, context: LoginContext): Promise<Logi
   });
 
   await createSession(adminUser.id, context);
+
+  await recordAudit({
+    action: "auth.login",
+    entityType: "AdminUser",
+    entityId: adminUser.id,
+    entityLabel: adminUser.username,
+    adminUserId: adminUser.id,
+  });
 
   return { success: true };
 }

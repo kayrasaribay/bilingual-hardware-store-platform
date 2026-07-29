@@ -2,6 +2,7 @@ import writeXlsxFile from "write-excel-file/node";
 
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db/client";
+import { recordAudit } from "@/server/audit/service";
 import { requireAdmin } from "@/server/auth/session";
 import { IMPORT_COLUMNS } from "@/server/import/columns";
 import { toCsv } from "@/server/import/spreadsheet";
@@ -81,6 +82,12 @@ export async function buildExportRows(scope: ExportScope): Promise<string[][]> {
         select: { mediaAsset: { select: { originalFilename: true } } },
       },
     },
+  });
+
+  await recordAudit({
+    action: "export.products",
+    entityType: "Product",
+    after: { kapsam: scope.kind, adet: products.length },
   });
 
   const rows = products.map((product) => {

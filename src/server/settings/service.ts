@@ -1,5 +1,6 @@
 import type { Prisma, SiteSettings, SiteSettingsTranslation } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db/client";
+import { recordAudit } from "@/server/audit/service";
 import { requireAdmin } from "@/server/auth/session";
 
 import { createDefaultOpeningHours, parseOpeningHours, type OpeningHours } from "./opening-hours";
@@ -107,6 +108,14 @@ export async function updateSiteSettings(update: SiteSettingsUpdate): Promise<vo
         data,
       });
     }
+  });
+
+  await recordAudit({
+    action: "settings.update",
+    entityType: "SiteSettings",
+    entityId: current.id,
+    // Hangi alan grubunun değiştiği kaydedilir; değerler temizlenerek yazılır.
+    after: { settings: update.settings, tr: update.tr, en: update.en },
   });
 }
 

@@ -1,6 +1,7 @@
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 
 import { StatusBadge } from "@/components/status-badge";
+import { JsonLdScript } from "@/components/public/json-ld";
 import { Breadcrumb } from "@/components/public/breadcrumb";
 import { ProductGallery } from "@/components/public/product-gallery";
 import { ProductInquiry } from "@/components/public/product-inquiry";
@@ -9,6 +10,9 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocaleCode, otherLocale, toPrismaLocale } from "@/lib/i18n/locales";
 import { catalogPath, categoryPath, homePath, productPath } from "@/lib/routes";
 import { getPublicProduct } from "@/server/public/catalog";
+import { resolveRedirect } from "@/server/redirects/service";
+import { buildPublicMetadata } from "@/server/seo/metadata";
+import { buildBreadcrumb, buildProduct } from "@/server/seo/structured-data";
 import { parseWhatsappSettings } from "@/server/settings/whatsapp-schemas";
 import { getSiteSettingsView } from "@/server/settings/service";
 import { env } from "@/lib/env";
@@ -25,15 +29,21 @@ export async function generateMetadata({ params }: { params: Promise<PageParams>
   }
 
   const product = await getPublicProduct(toPrismaLocale(locale), categorySlug, productSlug);
+  const other = otherLocale(locale);
 
-  if (!product) {
-    return {};
-  }
-
-  return {
-    title: product.seoTitle || product.name,
-    description: product.seoDescription || product.shortDescription || undefined,
-  };
+  return buildPublicMetadata({
+    locale,
+    path: productPath(locale, categorySlug, productSlug),
+    alternatePath: product?.alternate
+      ? productPath(other, product.alternate.categorySlug, product.alternate.productSlug)
+      : null,
+    title: product?.seoTitle || product?.name,
+    description: product?.seoDescription || product?.shortDescription,
+    imageMediaId: product?.images[0]?.mediaAssetId,
+    type: "article",
+    // Adresi bulunamayan ürün indekslenmez.
+    noIndex: product === null,
+  });
 }
 
 /**
@@ -50,6 +60,14 @@ export default async function ProductPage({ params }: { params: Promise<PagePara
   const product = await getPublicProduct(toPrismaLocale(locale), categorySlug, productSlug);
 
   if (!product) {
+    // Slug değişmişse eski adres kalıcı olarak yenisine gider; yerine geçen
+    // kayıt yoksa açıklayıcı 404 gösterilir (şartname 24.7).
+    const destination = await resolveRedirect(productPath(locale, categorySlug, productSlug));
+
+    if (destination !== null) {
+      permanentRedirect(destination);
+    }
+
     notFound();
   }
 
@@ -89,6 +107,34 @@ export default async function ProductPage({ params }: { params: Promise<PagePara
           : catalogPath(other)
       }
     >
+      {/* Yapısal veri (şartname 24.4). Ürün şemasında fiyat bulunmaz. */}
+      <JsonLdScript
+        data={[
+          buildProduct({
+            name: product.name,
+            description: product.shortDescription || product.description,
+            sku: product.sku,
+            brandName: product.brandName,
+            categoryName: product.categoryName,
+            url: absoluteProductUrl,
+            imageMediaIds: images.map((image) => image.mediaAssetId),
+            stockStatus: product.stockStatus,
+          }),
+          buildBreadcrumb([
+            { name: dictionary.nav.home, path: homePath(locale) },
+            { name: dictionary.catalog.title, path: catalogPath(locale) },
+            {
+              name: product.categoryName,
+              path: categoryPath(locale, product.categorySlug),
+            },
+            {
+              name: product.name,
+              path: productPath(locale, product.categorySlug, product.slug),
+            },
+          ]),
+        ]}
+      />
+
       <Breadcrumb
         dictionary={dictionary}
         items={[

@@ -6,6 +6,7 @@ import { Breadcrumb } from "@/components/public/breadcrumb";
 import { InquirySection } from "@/components/public/inquiry-section";
 import { SiteShell, whatsappLink } from "@/components/public/site-shell";
 import { getDictionary } from "@/lib/i18n/dictionaries";
+import { buildPublicMetadata } from "@/server/seo/metadata";
 import { isLocaleCode, otherLocale } from "@/lib/i18n/locales";
 import { bulkPurchasePath, contactPath, homePath } from "@/lib/routes";
 import { parseOpeningHours, WEEK_DAYS } from "@/server/settings/opening-hours";
@@ -16,7 +17,17 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
 
-  return isLocaleCode(locale) ? { title: getDictionary(locale).contact.title } : {};
+  if (!isLocaleCode(locale)) {
+    return {};
+  }
+
+  return buildPublicMetadata({
+    locale,
+    path: contactPath(locale),
+    alternatePath: contactPath(otherLocale(locale)),
+    title: getDictionary(locale).contact.title,
+    description: getDictionary(locale).forms.contactIntro,
+  });
 }
 
 /**

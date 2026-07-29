@@ -230,13 +230,14 @@ Aşama 6 öncesinde şu üç konu kapatıldı:
   `recordPathChanges` eklendi; kategori ve ürün slug'ı değiştiğinde eski
   adres kaydediliyor.
 
-### Aşama 11'e bilinçli olarak bırakılanlar
+### Aşama 11'e bilinçli olarak bırakılanlar — tamamlandı
 
-- Kaydedilen yönlendirmelerin isteklere uygulanması (middleware / 301 yanıtı)
-- Yönlendirme yönetim arayüzü ve elle yönlendirme ekleme
+- Kaydedilen yönlendirmelerin isteklere uygulanması (308 yanıtı) ✔
 - Kategori slug'ı değiştiğinde o kategorideki tüm ürün adreslerinin toplu
-  yönlendirilmesi (şu an yalnızca kategorinin kendi adresi kaydediliyor)
-- Silinen ürün için 404/410 davranışı (şartname 24.7)
+  yönlendirilmesi ✔
+- Karşılığı olmayan ürün için açıklayıcı 404 davranışı (şartname 24.7) ✔
+- Yönlendirme yönetim arayüzü: şartname ayrı bir ekran istemiyor; tablo
+  otomatik yönetiliyor (Aşama 11 kararları)
 
 ## Aşama 6 — Ürün yönetimi
 
@@ -356,11 +357,11 @@ alanlar eklenerek yönetilebilir hale getirildi:
 Migration: `20260728124655_add_homepage_content_and_hero_image` — yalnızca
 yeni tablolar ve nullable/varsayılanlı sütunlar; veri kaybı yoktur.
 
-### Aşama 11'e bırakılanlar (Aşama 7)
+### Aşama 11'e bırakılanlar (Aşama 7) — tamamlandı
 
-- Canonical, hreflang etiketleri ve dil tercihi çerezi (şartname 24.1)
-- Dahili klasör adlarının (`/tr/catalog`) yönlendirilmesi
-- Görsel optimizasyonu ve `next/image` kullanımı (şartname 23.3)
+- Canonical, hreflang etiketleri ve dil tercihi çerezi (şartname 24.1) ✔
+- Dahili klasör adlarının (`/tr/catalog`) yönlendirilmesi ✔
+- Görsel optimizasyonu ve `next/image` kullanımı (şartname 23.3) ✔
 
 ## Aşama 8 — WhatsApp ve iletişim akışları
 
@@ -657,7 +658,91 @@ null`) okuyamadığı için panelden kaydedilen form ayarları sessizce varsayı
 - **Bağımlılık:** Aşama 9, Aşama 10
 - **Tamamlanma kriterleri:** Sitemap/robots doğru, admin indekslenmiyor,
   temel erişilebilirlik ve performans hedefleri karşılanıyor.
-- **Durum:** Bekliyor
+- **Durum:** Tamamlandı
+
+### Aşama 11 — kabul kriterleri ve karşılanma durumu
+
+| Kriter (şartname)                         | Durum                                                                      |
+| ----------------------------------------- | -------------------------------------------------------------------------- |
+| Benzersiz başlık ve meta açıklama (24.1)  | Her halka açık sayfada; içerikten ve site ayarlarından üretilir            |
+| Canonical URL (24.1)                      | Tüm halka açık sayfalarda mutlak adres                                     |
+| Dil alternatifleri (24.1)                 | `tr`, `en` ve `x-default`; `x-default` varsayılan dile işaret eder         |
+| Open Graph ve sosyal görsel (24.1)        | OG + Twitter kartı; görsel sırası sayfa görseli → site paylaşım görseli    |
+| Sitemap (24.2)                            | Ana sayfa, sabit sayfalar, aktif kategoriler, yayındaki ürünler; iki dilde |
+| Taslak/pasif içerik sitemap'te yok (24.2) | Sorgu yalnızca `PUBLISHED` + `isActive` + arşivlenmemiş kayıtları alır     |
+| robots.txt (24.3)                         | Üretimde admin ve API kapalı; üretim dışında tüm site kapalı               |
+| Yapısal veri (24.4)                       | LocalBusiness, WebSite + SearchAction, Product, BreadcrumbList             |
+| Ürün şemasında fiyat yok (24.4, 3.3)      | `offers` hiç yazılmaz; testle doğrulanır                                   |
+| Yerel SEO (24.5)                          | Ad, adres, telefon, konum, hizmet bölgesi ve çalışma saatleri ayarlardan   |
+| Kategori SEO içeriği (24.6)               | Kategori SEO başlığı/açıklaması metadata'ya bağlandı                       |
+| Kırık bağlantı ve yönlendirme (24.7)      | Eski ürün/kategori adresleri 308 ile yenisine; karşılığı yoksa 404         |
+| Dil URL yapısı ve tercih (7.1)            | Kök adres çerez → tarayıcı dili → varsayılan sırasıyla yönlendirilir       |
+| Güvenlik başlıkları, CSRF/XSS (27.4)      | Nonce'lu CSP, `nosniff`, `DENY`, Referrer-Policy, Permissions-Policy, HSTS |
+| Audit log (27.7)                          | Şartnamedeki yedi işlem grubunun tamamı kaydedilir                         |
+| Görsel optimizasyonu (23.3, 26.1)         | Halka açık görseller `next/image`; hero/logo/galeri `priority`             |
+| Performans (26.1)                         | Sunucu tarafı render, tembel yükleme, sayfalama ve indeksler yerinde       |
+
+### Aşama 11 — teslim edilenler
+
+- **`src/middleware.ts`:** güvenlik başlıkları ve CSP, kök adresin dil
+  tercihine göre yönlendirilmesi, dil tercihi çerezi ve dahili klasör
+  adlarının (`/tr/catalog` → `/tr/urunler`) 308 ile taşınması.
+- **`src/server/seo/`:** `metadata.ts` (canonical, hreflang, OG/Twitter, metin
+  temizleme) ve `structured-data.ts` (LocalBusiness, WebSite, Product,
+  BreadcrumbList). `src/components/public/json-ld.tsx` şemayı güvenle gömer.
+- **`src/app/sitemap.ts` ve `src/app/robots.ts`:** dinamik sitemap ve robots.
+- **`src/server/audit/`:** `service.ts` (kayıt yazma ve hassas alan temizliği)
+  ve `queries.ts` (listeleme, filtreleme, sayfalama). `/admin/audit-logs`
+  ekranı eklendi.
+- **`resolveRedirect`:** yönlendirme çözümü; zincir sınırlı, döngüde
+  yönlendirme uygulanmaz. Ürün ve kategori sayfaları adres bulunamadığında bunu
+  kullanır.
+- **Kategori slug'ı değişince** o kategorideki tüm ürün adresleri de
+  yönlendirilir (Aşama 7'den devredilen eksik).
+- **Görseller:** ürün kartı, ürün galerisi, üst bilgi logosu, ana sayfa hero /
+  kategori / marka / mağaza görselleri ve markalar sayfası `next/image` kullanır.
+
+### Aşama 11 — kararlar ve gerekçeler
+
+- **Yönlendirmeler ara katmanda değil sayfada çözülür.** Ara katman Edge'de
+  çalışır ve Prisma'ya erişemez; adres bulunamadığında sunucu bileşeni
+  `resolveRedirect` ile 308 üretir. Statik olan dahili klasör yönlendirmeleri
+  ara katmanda kalır.
+- **CSP nonce ve `strict-dynamic` kullanır.** `style-src` satır içi stile
+  açıktır (Tailwind ve React satır içi stil yazabilir). `frame-src https:`
+  bırakıldı: harita gömme adresi panelden yönetilir ve sağlayıcısı önceden
+  bilinemez (şartname 15.2).
+- **`robots.txt` üretim dışında tüm siteyi kapatır** (şartname 24.3);
+  `APP_URL` localhost ise de kapatılır.
+- **Panel görselleri `next/image`'a taşınmadı.** Şartname 23.3 halka açık site
+  performansını hedefler; panel küçük önizlemeleri oturum arkasındadır ve
+  optimizasyon ek fayda sağlamaz.
+
+### Aşama 11 — test sonuçları
+
+- Birim ve entegrasyon: **512 test geçiyor** (Aşama 10 sonunda 472; 40 yeni).
+  Yeni dosyalar: `tests/unit/seo.test.ts` (24),
+  `tests/integration/redirects-audit.test.ts` (16).
+- Tarayıcı: 62 kontrolün tamamı geçti — TR/EN canonical ve hreflang,
+  `x-default`, OG/Twitter, yapısal veri (fiyatsız ürün şeması dahil), sitemap
+  ve robots, eski slug yönlendirmesi, döngü oluşmaması, olmayan adreste 404,
+  dil tercihi ve çerezi, dahili klasör yönlendirmeleri, güvenlik başlıkları,
+  `next/image` ile optimize görseller, audit kaydı ve 375px mobil görünüm.
+  Aşama 10 içe/dışa aktarma gerileme kontrolü yapıldı.
+
+### Aşama 12'ye bırakılanlar (Aşama 11)
+
+- S3 depolama adaptörü: şartname 23.1 üretim için S3 uyumlu depolama önerir,
+  ancak gerçek kimlik bilgisi olmadan bağlantı kurulamaz. Sağlayıcıdan bağımsız
+  arayüz Aşama 4'te hazırlandı; yerel disk adaptörü çalışmaya devam ediyor.
+- SMTP adaptörü (şartname 31.2) — Aşama 9'da Aşama 12'ye bırakılmıştı.
+- Yönlendirme yönetim arayüzü ve elle yönlendirme ekleme: şartname 24.7
+  yalnızca "yönlendirme tablosu tutulması önerilir" diyor; tablo tutuluyor ve
+  otomatik uygulanıyor, ayrı bir yönetim ekranı istenmiyor.
+- `npm audit`: 3 yüksek uyarı (`postcss` ve `sharp`, `next` üzerinden) sürüyor.
+  `next@16.2.12` bu dalın son sürümü olduğu için güvenli yükseltme yok;
+  `npm audit fix --force` Next.js'i 9.3.3'e düşüreceği için uygulanmadı.
+  Güvenli düzeltmeler (`npm audit fix`) uygulandı.
 
 ## Aşama 12 — Testler ve yayınlama hazırlığı
 

@@ -1,8 +1,10 @@
+import Image from "next/image";
 import { notFound } from "next/navigation";
 
 import { Breadcrumb } from "@/components/public/breadcrumb";
 import { SiteShell } from "@/components/public/site-shell";
 import { getDictionary } from "@/lib/i18n/dictionaries";
+import { buildPublicMetadata } from "@/server/seo/metadata";
 import { isLocaleCode, otherLocale, toPrismaLocale } from "@/lib/i18n/locales";
 import { brandsPath, catalogPath, homePath } from "@/lib/routes";
 import { getPublicBrands } from "@/server/public/catalog";
@@ -12,7 +14,17 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
 
-  return isLocaleCode(locale) ? { title: getDictionary(locale).brands.title } : {};
+  if (!isLocaleCode(locale)) {
+    return {};
+  }
+
+  return buildPublicMetadata({
+    locale,
+    path: brandsPath(locale),
+    alternatePath: brandsPath(otherLocale(locale)),
+    title: getDictionary(locale).brands.title,
+    description: getDictionary(locale).brands.intro,
+  });
 }
 
 /** Markalar sayfası (şartname 13). */
@@ -52,11 +64,13 @@ export default async function BrandsPage({ params }: { params: Promise<{ locale:
             >
               <div className="flex h-16 items-center justify-center">
                 {brand.logoMediaId ? (
-                  // Görseller kimliğe göre sunulur; depolama anahtarı dışarı verilmez.
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  /* Görseller kimliğe göre sunulur; depolama anahtarı dışarı
+                     verilmez (şartname 16.3, 23.3). */
+                  <Image
                     src={`/api/media/${brand.logoMediaId}`}
                     alt={brand.name}
+                    width={200}
+                    height={64}
                     loading="lazy"
                     className="max-h-full max-w-full object-contain"
                   />

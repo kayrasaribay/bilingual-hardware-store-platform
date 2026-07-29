@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 import { StatusBadge } from "@/components/status-badge";
@@ -39,15 +40,17 @@ export function ProductCard({
   return (
     <article className="flex flex-col rounded-card border border-border bg-surface">
       <Link href={href} className="block" tabIndex={-1} aria-hidden="true">
-        <div className="flex aspect-square items-center justify-center overflow-hidden rounded-t-card bg-surface-muted">
+        <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-t-card bg-surface-muted">
           {imageId ? (
-            // Görseller kimliğe göre sunulur; depolama anahtarı dışarı verilmez.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            /* Görseller kimliğe göre sunulur; depolama anahtarı dışarı verilmez.
+               Sabit oranlı kutu içinde `fill` kullanıldığı için sayfa kaymaz
+               (şartname 23.3, 26.2). */
+            <Image
               src={`/api/media/${imageId}`}
               alt={product.mainImageAlt}
-              loading="lazy"
-              className="h-full w-full object-contain"
+              fill
+              sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+              className="object-contain"
             />
           ) : (
             <span className="p-4 text-center text-xs text-foreground-muted">

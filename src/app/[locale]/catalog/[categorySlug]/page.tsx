@@ -1,10 +1,12 @@
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 
 import { CatalogView } from "@/components/public/catalog-view";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocaleCode, otherLocale, toPrismaLocale } from "@/lib/i18n/locales";
 import { catalogPath, categoryPath } from "@/lib/routes";
 import { findCategoryBySlug } from "@/server/public/catalog";
+import { resolveRedirect } from "@/server/redirects/service";
+import { buildPublicMetadata } from "@/server/seo/metadata";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +27,13 @@ export default async function CategoryPage({
   const category = await findCategoryBySlug(toPrismaLocale(locale), categorySlug);
 
   if (!category) {
+    // Slug değişmişse eski adres kalıcı olarak yenisine gider (şartname 24.7).
+    const destination = await resolveRedirect(categoryPath(locale, categorySlug));
+
+    if (destination !== null) {
+      permanentRedirect(destination);
+    }
+
     notFound();
   }
 
@@ -60,6 +69,14 @@ export async function generateMetadata({
   }
 
   const category = await findCategoryBySlug(toPrismaLocale(locale), categorySlug);
+  const other = otherLocale(locale);
 
-  return { title: category?.name ?? getDictionary(locale).catalog.title };
+  return buildPublicMetadata({
+    locale,
+    path: categoryPath(locale, categorySlug),
+    alternatePath: category?.alternateSlug ? categoryPath(other, category.alternateSlug) : null,
+    title: category?.seoTitle || category?.name || getDictionary(locale).catalog.title,
+    description: category?.seoDescription || category?.shortDescription,
+    imageMediaId: category?.imageMediaId,
+  });
 }

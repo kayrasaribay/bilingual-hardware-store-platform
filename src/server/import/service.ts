@@ -1,5 +1,6 @@
 import type { ImportRowStatus, Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db/client";
+import { recordAudit } from "@/server/audit/service";
 import { requireAdmin } from "@/server/auth/session";
 import { createBrand } from "@/server/brands/service";
 import { createCategory } from "@/server/categories/service";
@@ -220,6 +221,14 @@ export async function validateImportFile(
       rows: { createMany: { data: rows } },
     },
     select: { id: true },
+  });
+
+  await recordAudit({
+    action: "import.validate",
+    entityType: "ImportJob",
+    entityId: job.id,
+    entityLabel: file.name.slice(0, 200),
+    after: { toplam: dataRows.length, hatali: failedRows, uyari: warningRows },
   });
 
   return { accepted: true, jobId: job.id };
@@ -533,6 +542,14 @@ export async function applyImportJob(jobId: string): Promise<ApplyResult> {
     },
   });
 
+  await recordAudit({
+    action: "import.apply",
+    entityType: "ImportJob",
+    entityId: jobId,
+    entityLabel: job.originalFilename,
+    after: { created, updated, skipped, failed },
+  });
+
   return { created, updated, skipped, failed };
 }
 
@@ -788,6 +805,8 @@ export async function cancelImportJob(jobId: string): Promise<void> {
     where: { id: jobId },
     data: { status: "CANCELLED", completedAt: new Date() },
   });
+
+  await recordAudit({ action: "import.cancel", entityType: "ImportJob", entityId: jobId });
 }
 
 export async function listImportJobs(limit = 20) {
