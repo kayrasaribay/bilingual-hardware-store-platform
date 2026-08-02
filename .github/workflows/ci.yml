@@ -34,7 +34,7 @@ jobs:
 
     env:
       # Testler ayrı veritabanına yazar; gerçek gizli değer kullanılmaz.
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/yapi_market_ci?schema=public
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/yapi_market_test?schema=public
       TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/yapi_market_test?schema=public
       APP_URL: http://localhost:3000
 
