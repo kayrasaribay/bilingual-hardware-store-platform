@@ -34,7 +34,7 @@ jobs:
 
     env:
       # Testler ayrı veritabanına yazar; gerçek gizli değer kullanılmaz.
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/yapi_market_test?schema=public
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/yapi_market_ci?schema=public
       TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/yapi_market_test?schema=public
       APP_URL: http://localhost:3000
 
@@ -61,7 +61,16 @@ jobs:
       - name: Prisma şeması
         run: npx prisma validate
 
-      - name: Test veritabanı şeması
+      - name: CI veritabanını oluştur
+        run: |
+          PGPASSWORD=postgres psql             -h localhost             -U postgres             -d yapi_market_test             -c "CREATE DATABASE yapi_market_ci;"
+
+      - name: CI veritabanı migration
+        run: npx prisma migrate deploy
+        env:
+          DATABASE_URL: ${{ env.DATABASE_URL }}
+
+      - name: Test veritabanı migration
         run: npx prisma migrate deploy
         env:
           DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
